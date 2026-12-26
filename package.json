@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:api": "node --test --test-concurrency=1 tests/api/*.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",
