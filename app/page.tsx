@@ -7,32 +7,25 @@ import { Button } from "@/components/ui/button";
 
 const WORDMARK_LINE_2 = "PENTECOSTALES";
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.2,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { y: 20, opacity: 0 },
-  visible: {
-    y: 0,
-    opacity: 1,
-    transition: {
-      duration: 0.6,
-    },
-  },
-};
+function Acciones() {
+  const boton = "h-13 md:h-12 px-6 rounded-xl text-base font-bold";
+  return (
+    <>
+      <Button asChild className={`${boton} bg-[#F5A623] hover:bg-[#ffb63f] text-[#1A1A1A]`}>
+        <Link href="/registro">Registrar joven</Link>
+      </Button>
+      <Button asChild className={`${boton} bg-white/15 hover:bg-white/25 text-white border border-white/40 backdrop-blur-md`}>
+        <Link href="/login">Entrar como líder</Link>
+      </Button>
+    </>
+  );
+}
 
 export default function Home() {
   const reduceMotion = useReducedMotion();
 
   return (
-    <main className="min-h-[100vh] md:min-h-screen bg-[#1A1A1A] relative overflow-hidden font-sans flex flex-col">
+    <main className="min-h-dvh bg-[#1A1A1A] relative overflow-hidden font-sans flex flex-col">
       {/* Animated Background Elements - visible on mobile below the contained photo */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <motion.div
@@ -77,33 +70,16 @@ export default function Home() {
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6 }}
-          className="inline-flex items-center px-3 py-1 rounded-full border border-white/10 bg-white/5 backdrop-blur-md text-[#F5A623] text-[10px] sm:text-xs font-medium"
+          className="inline-flex items-center px-3 py-1 rounded-full border border-white/10 bg-white/5 backdrop-blur-md text-[#F5A623] text-xs sm:text-sm font-medium"
         >
           <span className="relative flex h-1.5 w-1.5 mr-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F5A623] opacity-75"></span>
             <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#F5A623]"></span>
           </span>
           Gestión Unánimes 2026
         </motion.div>
 
-        {/* Buttons - Right */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="flex w-full flex-row gap-2 sm:w-auto sm:gap-3"
-        >
-          <Link href="/login" className="flex-1 sm:flex-none">
-            <Button size="sm" className="w-full bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold px-3 sm:px-6 rounded-xl text-xs sm:text-sm transition-all duration-300 active:scale-95">
-              ACCEDER AL PORTAL
-            </Button>
-          </Link>
-          <Link href="/registro" className="flex-1 sm:flex-none">
-            <Button size="sm" className="w-full bg-[#F5A623] hover:bg-[#F5A623]/90 text-[#1A1A1A] font-black px-3 sm:px-6 rounded-xl text-xs sm:text-sm shadow-[0_20px_40px_-10px_rgba(245,166,35,0.3)] transition-all duration-300 active:scale-95">
-              REGISTRAR JOVEN
-            </Button>
-          </Link>
-        </motion.div>
+        {/* md+: los botones van arriba, a la derecha */}
+        <div className="hidden md:flex gap-3"><Acciones /></div>
       </div>
 
       {/* Mobile: the photo sits in the flow so it sets its own height and the
@@ -151,6 +127,8 @@ export default function Home() {
           Registro y acompañamiento de la juventud de la congregación.
         </motion.p>
 
+        {/* Celular: botones abajo, al alcance del pulgar y sin tapar la foto */}
+        <div className="md:hidden mt-6 grid gap-3 sm:grid-cols-2"><Acciones /></div>
       </div>
 
       {/* Footer stays pinned to the bottom edge rather than floating with the
@@ -159,9 +137,9 @@ export default function Home() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.2 }}
-        className="relative z-10 shrink-0 mx-4 sm:mx-8 mt-4 sm:mt-5 md:mt-6 pt-3 sm:pt-4 pb-5 sm:pb-6 md:pb-8 border-t border-white/10 text-center"
+        className="relative z-10 shrink-0 mx-4 sm:mx-8 mt-4 sm:mt-5 md:mt-6 pt-3 sm:pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:pb-8 border-t border-white/10 text-center"
       >
-        <p className="text-white/40 text-[11px] sm:text-sm">
+        <p className="text-white/70 text-xs sm:text-sm">
           © 2026 IPUC Unánimes - Desarrollado para la gloria de Dios
         </p>
       </motion.div>

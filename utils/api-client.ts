@@ -20,11 +20,8 @@ const apiClient: AxiosInstance = axios.create({
 
 // Add token to requests
 apiClient.interceptors.request.use((config) => {
-  console.log('API Client: Adding token to request', config.url)
-
   // For public registration endpoint, use anon key instead of user JWT
   if (config.url?.includes('/joven/registro')) {
-    console.log('API Client: Using anon key for public registration endpoint')
     config.headers.Authorization = `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`
     return config
   }
@@ -32,9 +29,6 @@ apiClient.interceptors.request.use((config) => {
   // Use the token that was set by useAuthInterceptor hook
   if (currentToken) {
     config.headers.Authorization = `Bearer ${currentToken}`
-    console.log('API Client: Token added to Authorization header')
-  } else {
-    console.log('API Client: No token available')
   }
   return config
 })
@@ -47,7 +41,6 @@ export const setApiToken = (token: string | null) => {
 // Handle errors
 apiClient.interceptors.response.use(
   (response) => {
-    console.log(`✅ API Response [${response.status}] ${response.config.method?.toUpperCase()} ${response.config.url}`);
     return response;
   },
   (error: AxiosError<ApiErrorResponse>) => {
@@ -71,12 +64,9 @@ apiClient.interceptors.response.use(
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (!session) {
           setApiToken(null)
-          console.log('🔑 Unauthorized and no active session - redirecting to login')
           if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
             window.location.href = '/login?redirected=true'
           }
-        } else {
-          console.log('🔑 Got 401 but session is still valid - not logging out, request likely fired before token was ready')
         }
       })
     }

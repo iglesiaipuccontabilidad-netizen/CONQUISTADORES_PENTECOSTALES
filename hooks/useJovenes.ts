@@ -2,15 +2,28 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import apiClient from '../utils/api-client'
-import { Joven, ApiResponse, RegistroJovenFormData } from '../types/index'
+import { Joven, ApiResponse } from '../types/index'
 import { useAuth } from './useAuth'
+
+/** Campos que se envían al registrar o editar un joven. */
+export interface DatosJoven {
+  nombre_completo: string
+  fecha_nacimiento: string
+  celular: string
+  direccion: string | null
+  grupo_id: string | null
+  bautizado: boolean
+  sellado: boolean
+  servidor: boolean
+  simpatizante: boolean
+}
 
 export const useJovenes = () => {
   const queryClient = useQueryClient()
   const { session, loading } = useAuth()
 
   // GET /jovenes - Listar todos los jóvenes
-  const { data: jovenes, isLoading, error } = useQuery<Joven[]>({
+  const { data: jovenes, isPending: isLoading, error, refetch } = useQuery<Joven[]>({
     queryKey: ['jovenes'],
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<Joven[]>>('/jovenes')
@@ -19,83 +32,46 @@ export const useJovenes = () => {
     enabled: !!session && !loading,
   })
 
-  const useGetJoven = (id: string) => {
-    return useQuery<Joven | null>({
-      queryKey: ['jovenes', id],
-      queryFn: async () => {
-        try {
-          console.log('🔍 Fetching details for joven_id:', id)
-          const response = await apiClient.get<ApiResponse<Joven>>(`/jovenes/${id}`)
-          console.log('📡 API Response Body:', response.data)
-
-          // El backend devuelve { success: true, data: { ... } }
-          if (response.data?.success && response.data?.data) {
-            console.log('✅ Found joven:', response.data.data)
-            return response.data.data
-          }
-
-          return null
-        } catch (error: unknown) {
-          console.error('❌ Error fetching joven details:', error)
-          return null
-        }
-      },
-      enabled: !!id,
-    })
+  // Un cambio en un joven también cambia los integrantes de los grupos
+  const refrescar = () => {
+    queryClient.invalidateQueries({ queryKey: ['jovenes'] })
+    queryClient.invalidateQueries({ queryKey: ['grupos'] })
   }
 
   // POST /api/joven/registro - Crear nuevo joven (registro público)
   const createJovenPublic = useMutation({
-    mutationFn: (data: any) =>
+    mutationFn: (data: DatosJoven & { consentimiento_datos_personales: boolean }) =>
       apiClient.post<ApiResponse<Joven>>('/joven/registro', data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['jovenes'] })
-    },
+    onSuccess: refrescar,
   })
 
   // PUT /jovenes/:id - Actualizar joven
   const updateJoven = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<Joven> }) =>
       apiClient.put<ApiResponse<Joven>>(`/jovenes/${id}`, data),
-    onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: ['jovenes'] })
-      queryClient.invalidateQueries({ queryKey: ['jovenes', id] })
-    },
+    onSuccess: refrescar,
   })
 
   // DELETE /jovenes/:id - Eliminar joven
   const deleteJoven = useMutation({
     mutationFn: (id: string) =>
       apiClient.delete<ApiResponse<void>>(`/jovenes/${id}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['jovenes'] })
-    },
+    onSuccess: refrescar,
   })
 
-  // Función para verificar si existe un nombre duplicado
-  const checkNombreDuplicado = async (nombre: string): Promise<boolean> => {
-    try {
-      const response = await apiClient.get<ApiResponse<any>>(`/jovenes?nombre=${encodeURIComponent(nombre)}`)
-      return response.data?.data?.length > 0 || false
-    } catch (error) {
-      console.error('Error checking duplicate name:', error)
-      return false
-    }
-  }
+  return { jovenes, isLoading, error, refetch, createJovenPublic, updateJoven, deleteJoven }
+}
 
-  return {
-    // Queries
-    jovenes,
-    isLoading,
-    error,
-    useGetJoven,
-
-    // Mutations
-    createJovenPublic,
-    updateJoven,
-    deleteJoven,
-
-    // Utilities
-    checkNombreDuplicado,
-  }
+// GET /jovenes/:id - Detalle de un joven
+export const useJoven = (id: string) => {
+  const { session, loading } = useAuth()
+  return useQuery<Joven | null>({
+    queryKey: ['jovenes', id],
+    queryFn: async () => {
+      const response = await apiClient.get<ApiResponse<Joven>>(`/jovenes/${id}`)
+      return response.data?.data ?? null
+    },
+    enabled: !!id && !!session && !loading,
+    retry: 1,
+  })
 }

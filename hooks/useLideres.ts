@@ -5,7 +5,8 @@ import apiClient from '../utils/api-client'
 import { User, ApiResponse } from '../types/index'
 import { useAuth } from './useAuth'
 
-export const useLideres = () => {
+/** Solo el administrador puede consultar la lista de líderes. */
+export const useLideres = (habilitado = true) => {
   const { session, loading } = useAuth()
 
   return useQuery<User[]>({
@@ -14,6 +15,6 @@ export const useLideres = () => {
       const response = await apiClient.get<ApiResponse<User[]>>('/users')
       return response.data?.data || []
     },
-    enabled: !!session && !loading,
+    enabled: habilitado && !!session && !loading,
   })
 }

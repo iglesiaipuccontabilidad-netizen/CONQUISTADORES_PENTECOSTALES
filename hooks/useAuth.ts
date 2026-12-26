@@ -15,20 +15,16 @@ export const useAuth = () => {
     let unsubscribe: (() => void) | undefined
 
     try {
-      console.log('🔐 Initializing auth session...')
 
       // Use onAuthStateChange - more reliable than getSession()
       const { data: { subscription } } = supabase.auth.onAuthStateChange(
-        (event, newSession) => {
-          console.log('🔐 Auth state changed:', event, { hasSession: !!newSession })
+        (_event, newSession) => {
 
           if (mounted) {
             if (newSession) {
-              console.log('✅ Session active:', newSession.user.email)
               setSession(newSession)
               setApiToken(newSession.access_token)
             } else {
-              console.log('❌ Session cleared')
               setSession(null)
               setApiToken(null)
             }
@@ -57,7 +53,6 @@ export const useAuth = () => {
       setLoading(true)
       setError(null)
 
-      console.log('🔑 Attempting login for:', email)
       const { data, error: loginError } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -65,7 +60,6 @@ export const useAuth = () => {
 
       if (loginError) throw loginError
 
-      console.log('✅ Login successful:', data.user.email)
       setSession(data.session)
       setApiToken(data.session?.access_token || null)
 
@@ -83,12 +77,10 @@ export const useAuth = () => {
   const logout = async () => {
     try {
       setLoading(true)
-      console.log('👋 Logging out...')
       const { error: logoutError } = await supabase.auth.signOut()
       if (logoutError) throw logoutError
       setSession(null)
       setApiToken(null)
-      console.log('✅ Logged out successfully')
       return { success: true }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error logging out'

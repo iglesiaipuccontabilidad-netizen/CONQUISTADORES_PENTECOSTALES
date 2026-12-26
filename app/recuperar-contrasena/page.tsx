@@ -5,140 +5,60 @@ import Link from 'next/link'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import AuthShell, { avisoError, botonPrincipal, campoOscuro, enlaceOscuro } from '@/components/auth/AuthShell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card } from '@/components/ui/card'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { supabase } from '@/lib/supabase'
-import { toast } from 'sonner'
 
-const recoverySchema = z.object({
-  email: z.string().email('Email inválido'),
-})
+const schema = z.object({ email: z.string().email('Escribe un correo válido, por ejemplo nombre@correo.com') })
 
-type RecoveryFormType = z.infer<typeof recoverySchema>
+export default function RecuperarContrasenaPage() {
+  const [enviadoA, setEnviadoA] = useState('')
+  const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { email: '' } })
+  const { isSubmitting, errors } = form.formState
 
-export default function RecuperarContraseñaPage() {
-  const [loading, setLoading] = useState(false)
-  const [enviado, setEnviado] = useState(false)
-
-  const form = useForm<RecoveryFormType>({
-    resolver: zodResolver(recoverySchema),
-    defaultValues: {
-      email: '',
-    },
+  const enviar = form.handleSubmit(async ({ email }) => {
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/nueva-contrasena`,
+      })
+      if (error) throw error
+      setEnviadoA(email)
+    } catch (error) {
+      const muchos = (error as { status?: number }).status === 429
+      form.setError('root', { message: muchos ? 'Ya pediste un enlace hace poco. Espera unos minutos.' : 'No se pudo enviar el correo. Intenta de nuevo.' })
+    }
   })
 
-  async function onSubmit(data: RecoveryFormType) {
-    try {
-      setLoading(true)
-
-      const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      })
-
-      if (error) throw error
-
-      toast.success('Revisa tu email para recuperar tu contraseña')
-      setEnviado(true)
-    } catch (error) {
-      toast.error('Error al enviar correo de recuperación')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  if (enviado) {
+  if (enviadoA) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-[#00338D] via-[#0066B3] to-[#009FDA] flex items-center justify-center p-4">
-        <Card className="p-8 text-center max-w-md bg-white/10 backdrop-blur-sm border-white/20">
-          <div className="text-6xl mb-4">📧</div>
-          <h2 className="text-2xl font-bold text-white mb-2">
-            Verifica tu Email
-          </h2>
-          <p className="text-white mb-6">
-            Hemos enviado un enlace a tu correo para recuperar tu contraseña.
-            Por favor, revisa tu bandeja de entrada.
-          </p>
-          <Link href="/login">
-            <Button className="bg-[#F5A623] hover:bg-[#e6951a] text-[#1A1A1A] font-semibold w-full">
-              Volver al Login
-            </Button>
-          </Link>
-        </Card>
-      </div>
+      <AuthShell titulo="Revisa tu correo">
+        <p className="text-slate-200 leading-relaxed">
+          Si <strong className="text-white break-words">{enviadoA}</strong> tiene una cuenta, recibirá un enlace para crear una contraseña nueva. Mira también en correo no deseado.
+        </p>
+        <Button asChild className={`mt-6 ${botonPrincipal}`}><Link href="/login">Volver a iniciar sesión</Link></Button>
+        <div className="mt-2 text-center"><button type="button" onClick={() => setEnviadoA('')} className={enlaceOscuro}>Usar otro correo</button></div>
+      </AuthShell>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#00338D] via-[#0066B3] to-[#009FDA] flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">🏴 Conquistadores</h1>
-          <p className="text-slate-300">Sistema de Gestión de Jóvenes</p>
-        </div>
-
-        {/* Card */}
-        <Card className="p-8 bg-slate-800 border-slate-700">
-          <h2 className="text-2xl font-bold text-white mb-2">
-            Recuperar Contraseña
-          </h2>
-          <p className="text-slate-400 text-sm mb-6">
-            Ingresa tu email y te enviaremos un enlace para recuperar tu
-            contraseña
-          </p>
-
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-slate-200">Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="tu@email.com"
-                        type="email"
-                        {...field}
-                        className="bg-slate-700 border-slate-600 text-white placeholder:text-slate-400"
-                        disabled={loading}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <Button
-                type="submit"
-                className="w-full bg-[#F5A623] hover:bg-[#e6951a] text-[#1A1A1A] font-semibold"
-                disabled={loading}
-              >
-                {loading ? 'Enviando...' : 'Enviar enlace'}
-              </Button>
-            </form>
-          </Form>
-
-          {/* Footer */}
-          <div className="mt-6 text-center">
-            <p className="text-sm text-slate-400">
-              ¿Recordaste tu contraseña?{' '}
-              <Link href="/login" className="text-[#F5A623] hover:text-[#e6951a]">
-                Inicia sesión
-              </Link>
-            </p>
-          </div>
-        </Card>
-      </div>
-    </div>
+    <AuthShell titulo="Recuperar contraseña" texto="Te enviamos un enlace para crear una nueva.">
+      <Form {...form}>
+        <form onSubmit={enviar} noValidate className="space-y-5">
+          <FormField control={form.control} name="email" render={({ field }) => (
+            <FormItem>
+              <FormLabel className="data-[error=true]:text-white">Correo</FormLabel>
+              <FormControl><Input {...field} type="email" autoComplete="username" autoCapitalize="none" className={campoOscuro} /></FormControl>
+              <FormMessage className="text-rose-300" />
+            </FormItem>
+          )} />
+          {errors.root && <p role="alert" className={avisoError}>{errors.root.message}</p>}
+          <Button type="submit" disabled={isSubmitting} className={botonPrincipal}>{isSubmitting ? 'Enviando…' : 'Enviar enlace'}</Button>
+        </form>
+      </Form>
+      <div className="mt-3 text-center"><Link href="/login" className={enlaceOscuro}>Volver a iniciar sesión</Link></div>
+    </AuthShell>
   )
 }
