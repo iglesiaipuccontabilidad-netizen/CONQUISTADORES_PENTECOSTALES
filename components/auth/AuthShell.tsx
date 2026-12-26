@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ShieldCheck } from 'lucide-react';
+import { Logo } from '@/components/Logo';
 
 /** Marco de las pantallas de ingreso y contraseña. */
 export default function AuthShell({ titulo, texto, children }: { titulo: string; texto?: string; children: React.ReactNode }) {
@@ -7,7 +7,7 @@ export default function AuthShell({ titulo, texto, children }: { titulo: string;
     <main className="min-h-dvh w-full flex flex-col items-center justify-center px-4 py-8 bg-[#0a0f18] text-white">
       <div className="w-full max-w-md">
         <Link href="/" className="mx-auto w-fit flex flex-col items-center mb-7">
-          <span className="h-16 w-16 rounded-2xl bg-[#00338D] flex items-center justify-center"><ShieldCheck size={34} aria-hidden /></span>
+          <span className="h-16 w-16 rounded-2xl bg-[#00338D] flex items-center justify-center"><Logo size={42} /></span>
           <span className="mt-3 text-xl font-bold">Conquistadores</span>
         </Link>
         <div className="bg-slate-900 border border-white/10 rounded-2xl p-5 sm:p-8">

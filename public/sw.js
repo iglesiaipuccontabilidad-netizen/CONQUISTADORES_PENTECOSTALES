@@ -1,6 +1,6 @@
 // Muestra una página propia cuando no hay internet.
 // No guarda datos de los jóvenes en el dispositivo.
-const CACHE = 'conquistadores-v1';
+const CACHE = 'conquistadores-v2';
 const SIN_CONEXION = '/sin-conexion.html';
 
 self.addEventListener('install', (event) => {

@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogOut, ShieldCheck, UserPlus } from 'lucide-react';
+import { LogOut, UserPlus } from 'lucide-react';
+import { Logo } from '@/components/Logo';
 import { useAuth } from '@/hooks/useAuth';
 import { useLogout } from '@/hooks/useLogout';
 import { cn } from '@/lib/utils';
@@ -21,8 +22,8 @@ export default function Sidebar() {
   return (
     <aside className="h-full flex flex-col bg-slate-950 text-white">
       <Link href="/dashboard" className="flex items-center justify-center xl:justify-start gap-3.5 px-3 xl:px-6 py-5 xl:py-7">
-        <span className="h-11 w-11 bg-blue-600 rounded-xl flex items-center justify-center shrink-0">
-          <ShieldCheck size={26} aria-hidden />
+        <span className="h-11 w-11 bg-[#00338D] rounded-xl flex items-center justify-center shrink-0">
+          <Logo size={30} />
         </span>
         <span className="hidden xl:block">
           <span className="block text-lg font-bold leading-tight">Conquistadores</span>
