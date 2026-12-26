@@ -104,7 +104,7 @@ export async function crearPdf(titulo: string, tablas: TablaReporte[]) {
   const alto = doc.internal.pageSize.getHeight()
 
   doc.setFillColor('#00338D').rect(0, 0, ancho, 36, 'F')
-  doc.setTextColor('#FFFFFF').setFontSize(18).text('CONQUISTADORES IPUC UNÁNIMES', ancho / 2, 16, { align: 'center' })
+  doc.setTextColor('#FFFFFF').setFontSize(18).text('CONQUISTADORES PENTECOSTALES', ancho / 2, 16, { align: 'center' })
   doc.setFontSize(12).text(titulo, ancho / 2, 26, { align: 'center' })
   doc.setTextColor('#475569').setFontSize(10).text(`Generado el ${new Date().toLocaleDateString('es-CO', { dateStyle: 'long' })}`, 14, 45)
 
@@ -135,7 +135,7 @@ export async function crearPdf(titulo: string, tablas: TablaReporte[]) {
   const paginas = doc.getNumberOfPages()
   for (let i = 1; i <= paginas; i++) {
     doc.setPage(i).setTextColor('#475569').setFontSize(8)
-    doc.text('Conquistadores Pentecostales, IPUC Unánimes', 14, alto - 9)
+    doc.text('Conquistadores Pentecostales', 14, alto - 9)
     doc.text(`Página ${i} de ${paginas}`, ancho - 14, alto - 9, { align: 'right' })
   }
   return doc

@@ -25,10 +25,10 @@ export default function Sidebar() {
           <ShieldCheck size={26} aria-hidden />
         </span>
         <span className="hidden xl:block">
-          <span className="block text-xl font-bold leading-tight">IPUC</span>
-          <span className="block text-sm text-slate-300">Conquistadores</span>
+          <span className="block text-lg font-bold leading-tight">Conquistadores</span>
+          <span className="block text-sm text-slate-300">Pentecostales</span>
         </span>
-        <span className="sr-only xl:hidden">IPUC Conquistadores</span>
+        <span className="sr-only xl:hidden">Conquistadores Pentecostales</span>
       </Link>
 
       <nav aria-label="Principal" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-2 xl:px-4 space-y-1">

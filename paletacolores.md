@@ -1,4 +1,4 @@
-🎨 PALETA DE COLORES ACTUALIZADA - IPUC UNÁNIMES
+🎨 PALETA DE COLORES ACTUALIZADA - CONQUISTADORES PENTECOSTALES
 Colores del Logo "Unánimes" (2025-2027):
 Naranja/Amarillo: #F5A623 (tonos cálidos en degradado)
 Azul Oscuro: #00338D (PANTONE 287C - RGB: 0, 51, 141)

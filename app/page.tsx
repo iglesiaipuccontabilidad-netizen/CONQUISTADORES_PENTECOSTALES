@@ -140,7 +140,7 @@ export default function Home() {
         className="relative z-10 shrink-0 mx-4 sm:mx-8 mt-4 sm:mt-5 md:mt-6 pt-3 sm:pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:pb-8 border-t border-white/10 text-center"
       >
         <p className="text-white/70 text-xs sm:text-sm">
-          © 2026 IPUC Unánimes - Desarrollado para la gloria de Dios
+          © 2026 Conquistadores Pentecostales - Desarrollado para la gloria de Dios
         </p>
       </motion.div>
     </main>
