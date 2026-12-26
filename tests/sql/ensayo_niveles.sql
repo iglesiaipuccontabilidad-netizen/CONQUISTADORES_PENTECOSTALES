@@ -6,6 +6,7 @@ declare
   total int; desactivado_jov int; desactivado_users int; reactivarse int := 0;
   lider_ve int; lider_del_grupo int; lider_crea text := 'PERMITIDO';
   admin_ve int; admin_cambia_rol int := 0; admin_super text := 'PERMITIDO'; dos_super text := 'PERMITIDO';
+  admin_inserta text := 'PERMITIDO'; admin_borra text := 'PERMITIDO'; lider_cambia_grupo int := 0;
 begin
   select id into a from public.users where exists (select 1 from public.grupos x where x.lider_id = users.id) limit 1;
   select id into b from public.users where id <> a limit 1;
@@ -36,6 +37,8 @@ begin
     insert into public.grupos (nombre, lider_id) values ('ensayo', a);
   exception when insufficient_privilege then lider_crea := 'BLOQUEADO';
   end;
+  update public.grupos set estado = 'inactivo' where id = g;
+  get diagnostics lider_cambia_grupo = row_count;
   reset role;
 
   -- Administrador activo
@@ -52,6 +55,14 @@ begin
     update public.users set es_superadmin = true where id = a;
   exception when insufficient_privilege then admin_super := 'BLOQUEADO';
   end;
+  begin
+    insert into public.users (id, email, nombre_completo, rol) values (gen_random_uuid(), 'ensayo@x.co', 'ensayo', 'admin');
+  exception when insufficient_privilege then admin_inserta := 'BLOQUEADO';
+  end;
+  begin
+    delete from public.users where id = b;
+  exception when insufficient_privilege then admin_borra := 'BLOQUEADO';
+  end;
   reset role;
 
   perform set_config('request.jwt.claims', '', true);
@@ -62,6 +73,6 @@ begin
   exception when unique_violation then dos_super := 'BLOQUEADO';
   end;
 
-  raise exception 'RESULTADO_ENSAYO total=% desactivado(jovenes=%, users=%, reactivarse=%) lider(ve=% de_su_grupo=% crear_grupo=%) admin(ve=% cambia_rol_ajeno=% marcarse_super=%) segundo_super=%',
-    total, desactivado_jov, desactivado_users, reactivarse, lider_ve, lider_del_grupo, lider_crea, admin_ve, admin_cambia_rol, admin_super, dos_super;
+  raise exception 'RESULTADO_ENSAYO total=% desactivado(jovenes=%, users=%, reactivarse=%) lider(ve=% de_su_grupo=% crear_grupo=%) admin(ve=% cambia_rol_ajeno=% marcarse_super=% insertar_cuenta=% borrar_cuenta=%) lider_cambia_grupo=% segundo_super=%',
+    total, desactivado_jov, desactivado_users, reactivarse, lider_ve, lider_del_grupo, lider_crea, admin_ve, admin_cambia_rol, admin_super, admin_inserta, admin_borra, lider_cambia_grupo, dos_super;
 end $$;

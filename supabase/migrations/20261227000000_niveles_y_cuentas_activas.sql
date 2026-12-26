@@ -50,6 +50,9 @@ drop policy if exists "Admins can update any user" on public.users;
 drop policy if exists "Lider can create grupo" on public.grupos;
 drop policy if exists "Lider can update own grupo" on public.grupos;
 
+-- Filas de cuentas: solo el servidor las crea o borra.
+revoke insert, delete on public.users from anon, authenticated;
+
 create or replace function public.prevent_self_privilege_change()
 returns trigger
 language plpgsql
