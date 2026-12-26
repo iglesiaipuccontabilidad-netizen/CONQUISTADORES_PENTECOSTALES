@@ -10,6 +10,7 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { DatosGrupo } from '@/hooks/useGrupos';
 import { useLideres } from '@/hooks/useLideres';
+import { useUnaVez } from '@/hooks/useUnaVez';
 import { mensajeDeError } from '@/utils/errores';
 import type { Grupo } from '@/types/index';
 
@@ -37,13 +38,14 @@ export default function GrupoForm({ grupo, esAdmin, textoGuardar, onGuardar, onC
   });
   const { isSubmitting, errors } = form.formState;
 
-  const enviar = form.handleSubmit(async ({ lider_id, ...datos }) => {
+  const unaVez = useUnaVez();
+  const enviar = form.handleSubmit(({ lider_id, ...datos }) => unaVez(async () => {
     try {
       await onGuardar(esAdmin ? { ...datos, lider_id } : datos);
     } catch (error) {
       form.setError('root', { message: mensajeDeError(error, 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.') });
     }
-  });
+  }));
 
   return (
     <Form {...form}>

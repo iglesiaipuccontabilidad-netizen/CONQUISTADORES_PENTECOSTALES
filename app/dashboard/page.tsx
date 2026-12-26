@@ -23,7 +23,7 @@ export default function InicioPage() {
   const { cumpleanosHoy, proximos30 } = useCumpleanos();
   const { data: usuario } = useCurrentUser();
 
-  if (error) return <ErrorCarga onRetry={() => refetch()} />;
+  if (error) return <ErrorCarga error={error} onRetry={() => refetch()} />;
   if (isLoading) {
     return (
       <div className="space-y-4" role="status" aria-label="Cargando">
@@ -66,7 +66,7 @@ export default function InicioPage() {
                 <li key={j.id} className="flex items-center gap-3 p-4 bg-amber-50 first:rounded-t-2xl last:rounded-b-2xl">
                   <span className="h-11 w-11 shrink-0 rounded-xl bg-amber-200 text-amber-900 flex items-center justify-center"><Cake size={22} aria-hidden /></span>
                   <Link href={`/dashboard/jovenes/${j.id}`} className="flex-1 min-w-0">
-                    <span className="block font-semibold leading-snug">{j.nombre_completo}</span>
+                    <span className="block font-semibold leading-snug wrap-anywhere">{j.nombre_completo}</span>
                     <span className="block text-sm text-slate-700">Hoy cumple {j.cumple} años</span>
                   </Link>
                   {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`Felicitar a ${j.nombre_completo} por WhatsApp`} className="h-11 px-4 shrink-0 inline-flex items-center rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Felicitar</a>}
@@ -78,7 +78,7 @@ export default function InicioPage() {
                 <Link href={`/dashboard/jovenes/${j.id}`} className="flex items-center gap-3 px-4 py-3">
                   <Inicial nombre={j.nombre_completo} />
                   <span className="flex-1 min-w-0">
-                    <span className="block font-semibold leading-snug">{j.nombre_completo}</span>
+                    <span className="block font-semibold leading-snug wrap-anywhere">{j.nombre_completo}</span>
                     <span className="block text-sm text-slate-600">Cumple {j.cumple} {faltan(j.dias)}</span>
                   </span>
                   <ChevronRight size={20} className="text-slate-400" aria-hidden />
@@ -99,7 +99,7 @@ export default function InicioPage() {
                   <Link href={`/dashboard/jovenes/${j.id}`} className="flex-1 min-w-0 flex items-center gap-3">
                     <Inicial nombre={j.nombre_completo} />
                     <span className="min-w-0">
-                      <span className="block font-semibold leading-snug">{j.nombre_completo}</span>
+                      <span className="block font-semibold leading-snug wrap-anywhere">{j.nombre_completo}</span>
                       <span className="block text-sm text-slate-600">{j.grupo_id ? 'Ya tiene grupo' : 'Falta asignarle grupo'}</span>
                     </span>
                   </Link>

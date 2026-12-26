@@ -10,12 +10,12 @@ import { useGrupo, useGrupos } from '@/hooks/useGrupos';
 export default function EditarGrupoPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  const { data: grupo, isPending, refetch } = useGrupo(id);
+  const { data: grupo, isPending, error, refetch } = useGrupo(id);
   const { updateGrupo } = useGrupos();
   const { data: usuario, isPending: cargandoUsuario } = useCurrentUser();
 
   if (isPending || cargandoUsuario) return <CargandoFormulario />;
-  if (!grupo) return <ErrorCarga onRetry={() => refetch()} />;
+  if (!grupo) return <ErrorCarga error={error} onRetry={() => refetch()} />;
 
   const detalle = `/dashboard/grupos/${id}`;
   return (

@@ -9,12 +9,12 @@ export function useLogout() {
   const { logout } = useAuth()
 
   return async () => {
-    try {
-      await logout()
-      toast.success('Sesión cerrada')
-      router.push('/')
-    } catch {
-      toast.error('No se pudo cerrar la sesión. Intenta de nuevo.')
+    const { success } = await logout()
+    if (!success) {
+      toast.error('No se pudo cerrar la sesión. Revisa tu conexión e intenta de nuevo.')
+      return
     }
+    toast.success('Sesión cerrada')
+    router.push('/')
   }
 }

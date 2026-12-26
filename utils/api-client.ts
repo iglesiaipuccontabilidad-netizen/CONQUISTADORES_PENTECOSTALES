@@ -1,4 +1,6 @@
-import axios, { AxiosInstance, AxiosError } from 'axios'
+import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios'
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
+import { toast } from 'sonner'
 import { supabase } from '../lib/supabase'
 
 interface ApiErrorResponse {
@@ -13,6 +15,8 @@ let currentToken: string | null = null
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || '/api',
+  // Con mala señal es mejor avisar que quedarse cargando para siempre
+  timeout: 25_000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -38,40 +42,32 @@ export const setApiToken = (token: string | null) => {
   currentToken = token
 }
 
-// Handle errors
-apiClient.interceptors.response.use(
-  (response) => {
-    return response;
-  },
-  (error: AxiosError<ApiErrorResponse>) => {
-    const status = error.response?.status;
-    const method = error.config?.method?.toUpperCase();
-    const url = error.config?.url;
+/** La sesión ya no sirve: se cierra en este dispositivo y el panel lleva a iniciar sesión. */
+async function cerrarSesionVencida() {
+  setApiToken(null)
+  toast.error('Tu sesión venció. Inicia sesión de nuevo.', { id: 'sesion-vencida', duration: 10_000 })
+  await supabase.auth.signOut({ scope: 'local' })
+}
 
-    console.error(`❌ API Error [${status}] ${method} ${url}:`, {
-      status,
-      data: error.response?.data,
-      message: error.message,
-      token: currentToken ? '✓ Token present' : '✗ No token'
-    });
+type Peticion = InternalAxiosRequestConfig & { reintentada?: boolean }
 
-    if (status === 401) {
-      // A single request 401ing doesn't necessarily mean the whole session
-      // is gone (e.g. a request fired before the token was ready yet, or a
-      // route-specific issue) - verify against the real Supabase session
-      // before forcing a full logout redirect, to avoid false-positive
-      // logouts while navigating between dashboard pages.
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (!session) {
-          setApiToken(null)
-          if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-            window.location.href = '/login?redirected=true'
-          }
-        }
-      })
+// Si el servidor rechaza la sesión, se renueva una vez y se repite la petición
+apiClient.interceptors.response.use(undefined, async (error: AxiosError<ApiErrorResponse>) => {
+  const peticion = error.config as Peticion | undefined
+  if (error.response?.status !== 401 || !peticion || peticion.url?.includes('/joven/registro')) throw error
+
+  if (!peticion.reintentada) {
+    peticion.reintentada = true
+    const { data, error: errorSesion } = await supabase.auth.refreshSession()
+    if (data.session) {
+      setApiToken(data.session.access_token)
+      return apiClient(peticion)
     }
-    return Promise.reject(error)
+    // Sin internet no se sabe si la sesión venció: no se cierra
+    if (isAuthRetryableFetchError(errorSesion)) throw error
   }
-)
+  await cerrarSesionVencida()
+  throw error
+})
 
 export default apiClient

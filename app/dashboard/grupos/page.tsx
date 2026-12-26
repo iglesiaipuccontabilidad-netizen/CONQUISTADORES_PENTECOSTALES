@@ -15,7 +15,7 @@ export default function GruposPage() {
   const { data: usuario } = useCurrentUser();
   const esAdmin = usuario?.rol === 'admin';
 
-  if (error) return <ErrorCarga onRetry={() => refetch()} />;
+  if (error) return <ErrorCarga error={error} onRetry={() => refetch()} />;
 
   const total = grupos?.length ?? 0;
   const sinGrupo = (jovenes ?? []).filter((j) => !j.grupo_id).length;

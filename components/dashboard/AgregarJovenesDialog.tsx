@@ -60,7 +60,7 @@ export default function AgregarJovenesDialog({ grupo, grupos, onClose }: { grupo
                   <input type="checkbox" className="sr-only" checked={elegido} disabled={guardando} onChange={() => alternar(j.id)} />
                   <span aria-hidden className={cn('h-6 w-6 shrink-0 rounded-md border-2 flex items-center justify-center', elegido ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-400')}>{elegido && <Check size={16} strokeWidth={3} />}</span>
                   <span>
-                    <span className="block font-semibold leading-snug">{j.nombre_completo}</span>
+                    <span className="block font-semibold leading-snug wrap-anywhere">{j.nombre_completo}</span>
                     <span className="block text-sm text-slate-600">{j.grupo_id ? `Ahora está en ${otro?.nombre ?? 'otro grupo'}` : 'Sin grupo'}</span>
                   </span>
                 </label>

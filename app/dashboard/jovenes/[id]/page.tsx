@@ -16,12 +16,12 @@ import { celularInternacional, enlaceWhatsApp, formatearCelular } from '@/utils/
 export default function FichaJovenPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  const { data: joven, isPending, refetch } = useJoven(id);
+  const { data: joven, isPending, error, refetch } = useJoven(id);
   const { grupos } = useGrupos();
   const [eliminar, setEliminar] = useState(false);
 
   if (isPending) return <CargandoFormulario />;
-  if (!joven) return <ErrorCarga onRetry={() => refetch()} />;
+  if (!joven) return <ErrorCarga error={error} onRetry={() => refetch()} />;
 
   const whatsapp = enlaceWhatsApp(joven.celular);
   const numero = celularInternacional(joven.celular);
@@ -50,7 +50,7 @@ export default function FichaJovenPage() {
             {joven.nombre_completo?.trim()[0]?.toUpperCase()}
           </span>
           <div className="min-w-0">
-            <h1 className="text-xl md:text-2xl font-bold leading-snug text-balance">{joven.nombre_completo}</h1>
+            <h1 className="text-xl md:text-2xl font-bold leading-snug text-balance wrap-anywhere">{joven.nombre_completo}</h1>
             <p className="text-slate-600">{calcularEdad(joven.fecha_nacimiento)} años</p>
           </div>
         </div>

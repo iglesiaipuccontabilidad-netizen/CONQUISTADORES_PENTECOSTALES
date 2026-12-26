@@ -16,7 +16,7 @@ export default function EstadisticasPage() {
   const { jovenes = [], isLoading, error, refetch } = useJovenes();
   const { grupos = [] } = useGrupos();
 
-  if (error) return <ErrorCarga onRetry={() => refetch()} />;
+  if (error) return <ErrorCarga error={error} onRetry={() => refetch()} />;
   if (isLoading) {
     return (
       <div className="grid md:grid-cols-2 gap-4" role="status" aria-label="Cargando estadísticas">
@@ -57,12 +57,12 @@ export default function EstadisticasPage() {
         <section className={tarjeta} aria-labelledby="registros">
           <h2 id="registros" className="text-lg font-bold">Nuevos registros por mes</h2>
           <p className="text-sm text-slate-600">Últimos 12 meses</p>
-          <ol className="mt-5 flex items-end gap-1 sm:gap-2 h-48">
+          <ol className="mt-5 flex items-end gap-0.5 sm:gap-2 h-48">
             {meses.map((m) => (
               <li key={`${m.mes}${m.anio}`} className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1">
                 <span className="text-sm font-semibold tabular-nums">{m.total || ''}{!m.total && <span className="sr-only">0</span>}</span>
                 <span aria-hidden className="w-full max-w-8 rounded-t bg-blue-600 min-h-0.5" style={{ height: `${(m.total / maxMes) * 70}%` }} />
-                <span className="text-xs text-slate-600"><span aria-hidden>{m.mes.slice(0, 3)}</span><span className="sr-only">{m.mes} de {m.anio}</span></span>
+                <span className="text-[11px] sm:text-xs text-slate-600"><span aria-hidden>{m.mes.slice(0, 3)}</span><span className="sr-only">{m.mes} de {m.anio}</span></span>
               </li>
             ))}
           </ol>

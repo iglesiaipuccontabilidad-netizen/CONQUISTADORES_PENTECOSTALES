@@ -10,6 +10,7 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import EstadosSelector from './EstadosSelector';
 import { useJovenes, type DatosJoven } from '@/hooks/useJovenes';
+import { useUnaVez } from '@/hooks/useUnaVez';
 import { mensajeDeError } from '@/utils/errores';
 import { calcularEdad, fechaISO } from '@/utils/fechas';
 import { jovenFormSchema, type JovenFormValues } from '@/utils/schemas';
@@ -66,7 +67,8 @@ export default function JovenForm({ joven, grupos, esAdmin, textoGuardar, onGuar
   const opcionesGrupo = grupos.filter((g) => g.estado === 'activo');
   const permiteSinGrupo = esAdmin || opcionesGrupo.length === 0 || (!!joven && !joven.grupo_id);
 
-  const enviar = handleSubmit(async (valores) => {
+  const unaVez = useUnaVez();
+  const enviar = handleSubmit((valores) => unaVez(async () => {
     try {
       const { consentimiento, ...datos } = valores;
       if (!consentimiento) return;
@@ -81,7 +83,7 @@ export default function JovenForm({ joven, grupos, esAdmin, textoGuardar, onGuar
       const destino = /celular/i.test(mensaje) ? 'celular' : /con el nombre/i.test(mensaje) ? 'nombre_completo' : 'root';
       setError(destino, { message: mensaje }, { shouldFocus: true });
     }
-  });
+  }));
 
   return (
     <Form {...form}>

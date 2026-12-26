@@ -15,7 +15,7 @@ export default function ActividadPage() {
   const { jovenes = [], isLoading, error, refetch } = useJovenes();
   const [visibles, setVisibles] = useState(POR_TANDA);
 
-  if (error) return <ErrorCarga onRetry={() => refetch()} />;
+  if (error) return <ErrorCarga error={error} onRetry={() => refetch()} />;
   if (isLoading) return <CargandoFormulario />;
   if (!jovenes.length) return <Vacio icon={Activity} titulo="Todavía no hay registros" texto="Aquí verás a los jóvenes a medida que se registren." />;
 
@@ -45,7 +45,7 @@ export default function ActividadPage() {
                 <Link href={`/dashboard/jovenes/${j.id}`} className="flex items-center gap-3 px-4 py-3 min-h-16">
                   <Inicial nombre={j.nombre_completo} />
                   <span className="flex-1 min-w-0">
-                    <span className="block font-semibold leading-snug">{j.nombre_completo}</span>
+                    <span className="block font-semibold leading-snug wrap-anywhere">{j.nombre_completo}</span>
                     <span className="block text-sm text-slate-600">{new Date(j.created_at).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}</span>
                   </span>
                   <ChevronRight size={20} className="text-slate-400" aria-hidden />

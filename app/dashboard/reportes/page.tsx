@@ -38,7 +38,7 @@ export default function ReportesPage() {
     return tablasReporte(tipo, { jovenes: lista, grupos: grupos ?? [], mes });
   }, [jovenes, grupos, tipo, mes, estados]);
 
-  if (error || errorGrupos) return <ErrorCarga onRetry={() => { refetch(); recargarGrupos(); }} />;
+  if (error || errorGrupos) return <ErrorCarga error={error ?? errorGrupos} onRetry={() => { refetch(); recargarGrupos(); }} />;
   if (isLoading || cargandoGrupos) return <CargandoFormulario />;
 
   const elegido = TIPOS.find((t) => t.id === tipo)!;
@@ -118,7 +118,7 @@ export default function ReportesPage() {
                   <tbody>
                     {filas.map((fila, i) => (
                       <tr key={i} className="border-b border-slate-100">
-                        {columnas.map((c, k) => <td key={c} className={cn('py-2.5 pr-3 align-top', k > 0 && 'tabular-nums', k > 1 && tabla.columnas.length > 4 && k !== 2 && 'hidden sm:table-cell')}>{fila[k]}</td>)}
+                        {columnas.map((c, k) => <td key={c} className={cn('py-2.5 pr-3 align-top', k === 0 && 'wrap-anywhere', k > 0 && 'tabular-nums', k > 1 && tabla.columnas.length > 4 && k !== 2 && 'hidden sm:table-cell')}>{fila[k]}</td>)}
                       </tr>
                     ))}
                   </tbody>

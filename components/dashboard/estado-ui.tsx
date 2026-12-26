@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { AlertCircle, ArrowLeft, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { estadoDeError, mensajeDeError } from '@/utils/errores';
 
 /** Mensaje para listas vacías, con una acción opcional. */
 export function Vacio({ icon: Icon, titulo, texto, children }: {
@@ -17,8 +18,22 @@ export function Vacio({ icon: Icon, titulo, texto, children }: {
   );
 }
 
-/** Error de carga con botón para reintentar. */
-export function ErrorCarga({ onRetry }: { onRetry: () => void }) {
+/** Error de carga: explica si no existe o no hay permiso; si no, ofrece reintentar. */
+export function ErrorCarga({ error, onRetry }: { error?: unknown; onRetry: () => void }) {
+  const estado = estadoDeError(error);
+  if (estado === 404 || estado === 403) {
+    return (
+      <div role="alert">
+        <Vacio
+          icon={AlertCircle}
+          titulo={estado === 404 ? 'No lo encontramos' : 'No tienes acceso'}
+          texto={estado === 404 ? 'Puede que lo hayan eliminado o que el enlace esté mal.' : mensajeDeError(error, 'Pídele permiso a un administrador.')}
+        >
+          <Button asChild className="h-12 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 font-semibold"><Link href="/dashboard">Ir al inicio</Link></Button>
+        </Vacio>
+      </div>
+    );
+  }
   return (
     <div role="alert">
       <Vacio icon={AlertCircle} titulo="No se pudo cargar la información" texto="Revisa tu conexión e intenta de nuevo.">

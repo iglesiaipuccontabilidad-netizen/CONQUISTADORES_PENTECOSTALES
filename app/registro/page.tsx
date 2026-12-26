@@ -12,6 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import apiClient from '@/utils/api-client'
+import { useUnaVez } from '@/hooks/useUnaVez'
 import { mensajeDeError } from '@/utils/errores'
 import { calcularEdad, fechaISO } from '@/utils/fechas'
 import { registroJovenSchema, type RegistroJovenFormType } from '@/utils/schemas'
@@ -36,7 +37,8 @@ export default function RegistroPage() {
     if (registrado) { window.scrollTo(0, 0); listoRef.current?.focus() }
   }, [registrado])
 
-  const enviar = form.handleSubmit(async (datos) => {
+  const unaVez = useUnaVez()
+  const enviar = form.handleSubmit((datos) => unaVez(async () => {
     try {
       const marcado = (label: string) => datos.estados.includes(label)
       await apiClient.post('/joven/registro', {
@@ -56,7 +58,7 @@ export default function RegistroPage() {
       const destino = /celular/i.test(mensaje) ? 'celular' : /con el nombre/i.test(mensaje) ? 'nombre_completo' : 'root'
       setError(destino, { message: mensaje }, { shouldFocus: true })
     }
-  })
+  }))
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">

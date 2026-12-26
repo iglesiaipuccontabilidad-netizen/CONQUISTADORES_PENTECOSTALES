@@ -22,7 +22,7 @@ export default function CumpleanosPage() {
       </div>
     );
   }
-  if (error) return <ErrorCarga onRetry={() => refetch()} />;
+  if (error) return <ErrorCarga error={error} onRetry={() => refetch()} />;
 
   const mes = MESES[new Date().getMonth()];
   const lista = vista === 'proximos' ? proximos30 : jovenesPorMes;
@@ -51,7 +51,7 @@ export default function CumpleanosPage() {
                     <Cake size={26} aria-hidden />
                   </span>
                   <div className="min-w-0">
-                    <Link href={`/dashboard/jovenes/${joven.id}`} className="block text-lg font-bold leading-snug hover:text-blue-700">{joven.nombre_completo}</Link>
+                    <Link href={`/dashboard/jovenes/${joven.id}`} className="block text-lg font-bold leading-snug hover:text-blue-700 wrap-anywhere">{joven.nombre_completo}</Link>
                     <p className="text-slate-600">Cumple {joven.cumple} años</p>
                   </div>
                 </div>
@@ -91,7 +91,7 @@ export default function CumpleanosPage() {
                     <span className="block text-xs font-semibold">{MESES[f.mes - 1].slice(0, 3)}</span>
                   </span>
                   <Link href={`/dashboard/jovenes/${joven.id}`} className="flex-1 min-w-0 py-1 hover:text-blue-700">
-                    <span className="block font-semibold leading-snug">{joven.nombre_completo}</span>
+                    <span className="block font-semibold leading-snug wrap-anywhere">{joven.nombre_completo}</span>
                     <span className="block text-sm text-slate-600">
                       {yaPaso || joven.dias === 0 ? 'Cumplió' : 'Cumple'} {joven.cumple} años
                       <span className="hidden md:inline">, {formatearCelular(joven.celular)}</span>

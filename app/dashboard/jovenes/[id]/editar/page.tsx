@@ -11,13 +11,13 @@ import { useJoven, useJovenes } from '@/hooks/useJovenes';
 export default function EditarJovenPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  const { data: joven, isPending, refetch } = useJoven(id);
+  const { data: joven, isPending, error, refetch } = useJoven(id);
   const { updateJoven } = useJovenes();
-  const { grupos, isLoading: cargandoGrupos } = useGrupos();
+  const { grupos, isLoading: cargandoGrupos, error: errorGrupos, refetch: recargarGrupos } = useGrupos();
   const { data: usuario, isLoading: cargandoUsuario } = useCurrentUser();
 
   if (isPending || cargandoGrupos || cargandoUsuario) return <CargandoFormulario />;
-  if (!joven) return <ErrorCarga onRetry={() => refetch()} />;
+  if (!joven || errorGrupos) return <ErrorCarga error={error ?? errorGrupos} onRetry={() => { refetch(); recargarGrupos(); }} />;
 
   const ficha = `/dashboard/jovenes/${id}`;
   return (

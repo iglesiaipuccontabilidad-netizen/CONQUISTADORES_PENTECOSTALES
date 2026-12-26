@@ -92,7 +92,7 @@ export default function JovenesPage() {
   const ordenar = (campo: Orden['campo']) =>
     setOrden((o) => ({ campo, asc: o.campo === campo ? !o.asc : true }));
 
-  if (error) return <ErrorCarga onRetry={() => refetch()} />;
+  if (error) return <ErrorCarga error={error} onRetry={() => refetch()} />;
 
   const total = jovenes?.length ?? 0;
   const camposFiltro = [
@@ -207,7 +207,7 @@ export default function JovenesPage() {
                 <div className="flex items-start gap-3">
                   <Inicial nombre={joven.nombre_completo} />
                   <Link href={`/dashboard/jovenes/${joven.id}`} className="flex-1 min-w-0">
-                    <span className="block font-bold leading-snug">{joven.nombre_completo}</span>
+                    <span className="block font-bold leading-snug wrap-anywhere">{joven.nombre_completo}</span>
                     <span className="block text-sm text-slate-600 mt-0.5">
                       {calcularEdad(joven.fecha_nacimiento)} años, {nombreGrupo.get(joven.grupo_id ?? '') ?? 'sin grupo'}
                     </span>
@@ -238,7 +238,7 @@ export default function JovenesPage() {
                       <Link href={`/dashboard/jovenes/${joven.id}`} className="flex items-center gap-3 group">
                         <Inicial nombre={joven.nombre_completo} />
                         <span>
-                          <span className="block font-semibold text-base group-hover:text-blue-700">{joven.nombre_completo}</span>
+                          <span className="block font-semibold text-base group-hover:text-blue-700 wrap-anywhere">{joven.nombre_completo}</span>
                           <span className="block text-sm text-slate-600">{formatearCelular(joven.celular)}</span>
                         </span>
                       </Link>

@@ -55,6 +55,5 @@ export const useGrupo = (id: string) => {
       return response.data?.data ?? null
     },
     enabled: !!id && !!session && !loading,
-    retry: 1,
   })
 }

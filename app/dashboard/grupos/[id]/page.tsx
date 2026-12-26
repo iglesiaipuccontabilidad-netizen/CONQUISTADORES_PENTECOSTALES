@@ -23,7 +23,7 @@ const accion = 'h-11 w-11 shrink-0 inline-flex items-center justify-center round
 export default function GrupoPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  const { data: grupo, isPending, refetch } = useGrupo(id);
+  const { data: grupo, isPending, error, refetch } = useGrupo(id);
   const { grupos, deleteGrupo } = useGrupos();
   const { jovenes, isLoading: cargandoJovenes, error: errorJovenes, refetch: recargarJovenes, updateJoven } = useJovenes();
   const { data: usuario } = useCurrentUser();
@@ -32,7 +32,7 @@ export default function GrupoPage() {
   const [eliminar, setEliminar] = useState(false);
 
   if (isPending || cargandoJovenes) return <CargandoFormulario />;
-  if (!grupo || errorJovenes) return <ErrorCarga onRetry={() => { refetch(); recargarJovenes(); }} />;
+  if (!grupo || errorJovenes) return <ErrorCarga error={error ?? errorJovenes} onRetry={() => { refetch(); recargarJovenes(); }} />;
 
   const esAdmin = usuario?.rol === 'admin';
   const integrantes = (jovenes ?? []).filter((j) => j.grupo_id === id);
@@ -43,7 +43,7 @@ export default function GrupoPage() {
       <Volver href="/dashboard/grupos">Grupos</Volver>
 
       <section className="bg-white border border-slate-200 rounded-2xl p-5 md:p-6">
-        <h1 className="text-xl md:text-2xl font-bold leading-snug text-balance">{grupo.nombre}</h1>
+        <h1 className="text-xl md:text-2xl font-bold leading-snug text-balance wrap-anywhere">{grupo.nombre}</h1>
         {grupo.descripcion && <p className="mt-1 text-slate-600 max-w-prose">{grupo.descripcion}</p>}
         <p className="mt-3 inline-flex items-center gap-2 text-slate-700"><UserCheck size={18} className="text-blue-600" aria-hidden /> {grupo.lider?.nombre_completo ? `Lidera ${grupo.lider.nombre_completo}` : 'Sin líder'}</p>
         <div className="mt-5 flex flex-wrap gap-3">
@@ -72,7 +72,7 @@ export default function GrupoPage() {
                   <Link href={`/dashboard/jovenes/${j.id}`} className="flex-1 min-w-0 flex items-center gap-3">
                     <Inicial nombre={j.nombre_completo} />
                     <span className="min-w-0">
-                      <span className="block font-semibold leading-snug">{j.nombre_completo}</span>
+                      <span className="block font-semibold leading-snug wrap-anywhere">{j.nombre_completo}</span>
                       <span className="block text-sm text-slate-600">{calcularEdad(j.fecha_nacimiento)} años</span>
                     </span>
                   </Link>
