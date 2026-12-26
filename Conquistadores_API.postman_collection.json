@@ -20,7 +20,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@conquistadores.com\",\n  \"password\": \"Admin123\"\n}"
+              "raw": "{\n  \"email\": \"admin@conquistadores.com\",\n  \"password\": \"TU_CONTRASEÑA\"\n}"
             },
             "url": {
               "raw": "https://dcgkzuouqeznxtfzgdil.supabase.co/functions/v1/auth",

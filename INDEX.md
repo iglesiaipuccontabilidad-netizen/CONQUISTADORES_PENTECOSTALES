@@ -146,7 +146,7 @@
 - **Project ID**: dcgkzuouqeznxtfzgdil
 - **Region**: South America - São Paulo
 - **Admin Email**: admin@conquistadores.com
-- **Admin Password**: Admin123
+- **Admin Password**: TU_CONTRASEÑA
 - **Dashboard**: https://app.supabase.com
 
 ### Acceso
@@ -170,7 +170,7 @@
 ```bash
 curl -X POST https://dcgkzuouqeznxtfzgdil.supabase.co/functions/v1/auth \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@conquistadores.com","password":"Admin123"}'
+  -d '{"email":"admin@conquistadores.com","password":"TU_CONTRASEÑA"}'
 ```
 
 ### Opción 3: JavaScript/TypeScript
@@ -182,7 +182,7 @@ const response = await fetch(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       email: 'admin@conquistadores.com',
-      password: 'Admin123'
+      password: 'TU_CONTRASEÑA'
     })
   }
 )

@@ -228,7 +228,7 @@ curl -X POST https://dcgkzuouqeznxtfzgdil.supabase.co/functions/v1/auth \
   -H "Content-Type: application/json" \
   -d '{
     "email": "admin@conquistadores.com",
-    "password": "Admin123"
+    "password": "TU_CONTRASEÑA"
   }'
 
 # 2. Deberías recibir un access_token en la respuesta

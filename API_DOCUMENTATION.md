@@ -16,7 +16,7 @@ curl -X POST https://dcgkzuouqeznxtfzgdil.supabase.co/functions/v1/auth \
   -H "Content-Type: application/json" \
   -d '{
     "email": "admin@conquistadores.com",
-    "password": "Admin123"
+    "password": "TU_CONTRASEÑA"
   }'
 ```
 
@@ -300,7 +300,7 @@ const { data, error } = await fetch(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       email: 'admin@conquistadores.com',
-      password: 'Admin123'
+      password: 'TU_CONTRASEÑA'
     })
   }
 ).then(r => r.json())
