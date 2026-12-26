@@ -1,6 +1,6 @@
 # Pantalla "Usuarios": líderes, roles y permisos
 
-Estado: **pendiente de aprobación**
+Estado: **aprobado**
 
 ## Para qué
 Hoy no se puede crear un líder desde la app: hay que hacerlo a mano en Supabase.
