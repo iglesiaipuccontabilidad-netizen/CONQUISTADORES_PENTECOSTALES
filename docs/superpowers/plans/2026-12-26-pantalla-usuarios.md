@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Que un admin cree y administre líderes desde la app, y que los líderes puedan armar su grupo.
+**Goal:** Tres niveles (superadministrador, administrador del comité, líder de subgrupo) administrados desde la app, y líderes que puedan armar su subgrupo.
 
 **Architecture:** Rutas de Next.js con `exigirUsuario` y `service_role`, con las reglas puras en `lib/usuarios.ts`. Las pantallas siguen el patrón de Grupos (hook con React Query + formulario). Una migración hace que la base rechace cuentas desactivadas.
 
@@ -14,6 +14,8 @@
 
 - Textos de interfaz y errores en español; usar `responderError` / `errorInterno`.
 - Sin dependencias nuevas.
+- Superadministrador = `users.es_superadmin = true` con `rol = 'admin'`; hay uno solo. Ningún correo ni id de cuenta se escribe en el repositorio.
+- Etiquetas: "Superadministrador", "Administrador del comité", "Líder de subgrupo".
 - La contraseña temporal no se guarda ni se imprime en registros.
 - `app_metadata.debe_cambiar_contrasena` es la única marca de cambio obligatorio.
 - Contraseña nueva: mínimo 8 caracteres (`nuevaContrasenaSchema`).
@@ -38,7 +40,10 @@
 - `type RolAsignable = 'admin' | 'lider' | 'usuario'`
 - `generarContrasenaTemporal(): string` — 12 caracteres con `crypto.getRandomValues`, alfabeto sin `0 O 1 l I`, al menos una mayúscula, una minúscula y un número.
 - `validarAlta(d: Record<string, unknown>): { error: string } | { error: null; campos: { nombre_completo: string; email: string; rol: 'admin' | 'lider' } }`
-- `errorDeCambio(actorId: string, usuarioId: string, cambios: { rol?: string; estado?: string }): string | null`
+- `type Cuenta = { id: string; rol: string; es_superadmin: boolean }`
+- `puedeAdministrar(actor: Cuenta, objetivo: Cuenta): boolean`
+- `rolesQuePuedeDar(actor: Cuenta): RolAsignable[]`
+- `errorDeCambio(actor: Cuenta, objetivo: Cuenta, cambios: { rol?: string; estado?: string }): string | null`
 - `gruposSinRelevo(liderados: string[], nuevo: { rol: string; estado: string }, traspasos: Record<string, string>): string[]`
 
 - [ ] **Step 1: Pruebas que fallan**
@@ -58,11 +63,26 @@ test('alta: limpia y valida', () => {
   assert.ok(validarAlta({ nombre: 'Ana', email: 'mal', rol: 'lider' }).error)
   assert.ok(validarAlta({ nombre: 'Ana', email: 'a@x.co', rol: 'usuario' }).error)
 })
-test('nadie se quita su propio acceso', () => {
-  assert.ok(errorDeCambio('a', 'a', { rol: 'lider' }))
-  assert.ok(errorDeCambio('a', 'a', { estado: 'inactivo' }))
-  assert.equal(errorDeCambio('a', 'b', { estado: 'inactivo' }), null)
-  assert.equal(errorDeCambio('a', 'a', {}), null)
+const sup = { id: 's', rol: 'admin', es_superadmin: true }
+const adm = { id: 'a', rol: 'admin', es_superadmin: false }
+const adm2 = { id: 'a2', rol: 'admin', es_superadmin: false }
+const lid = { id: 'l', rol: 'lider', es_superadmin: false }
+test('quién administra a quién', () => {
+  assert.equal(puedeAdministrar(sup, adm), true)
+  assert.equal(puedeAdministrar(adm, lid), true)
+  assert.equal(puedeAdministrar(adm, adm2), false)
+  assert.equal(puedeAdministrar(adm, sup), false)
+  assert.equal(puedeAdministrar(lid, lid), false)
+  assert.deepEqual(rolesQuePuedeDar(sup), ['admin', 'lider', 'usuario'])
+  assert.deepEqual(rolesQuePuedeDar(adm), ['lider', 'usuario'])
+  assert.deepEqual(rolesQuePuedeDar(lid), [])
+})
+test('cambios prohibidos', () => {
+  assert.ok(errorDeCambio(sup, sup, { rol: 'lider' }))
+  assert.ok(errorDeCambio(sup, sup, { estado: 'inactivo' }))
+  assert.ok(errorDeCambio(adm, lid, { rol: 'admin' }))
+  assert.ok(errorDeCambio(adm, sup, { estado: 'inactivo' }))
+  assert.equal(errorDeCambio(adm, lid, { estado: 'inactivo' }), null)
 })
 test('grupos que quedarían sin líder', () => {
   assert.deepEqual(gruposSinRelevo(['g1', 'g2'], { rol: 'usuario', estado: 'activo' }, { g1: 'x' }), ['g2'])
@@ -72,8 +92,8 @@ test('grupos que quedarían sin líder', () => {
 ```
 
 - [ ] **Step 2:** `pnpm test` → FALLA (no existe `lib/usuarios.ts`)
-- [ ] **Step 3:** Implementar `lib/usuarios.ts`. Límite de nombre: 3–100.
-- [ ] **Step 4:** `pnpm test` → 4 PASS
+- [ ] **Step 3:** Implementar `lib/usuarios.ts`. Límite de nombre: 3–100. `validarAlta` acepta `admin` o `lider`; quién puede dar cada uno lo decide `rolesQuePuedeDar`.
+- [ ] **Step 4:** `pnpm test` → 5 PASS
 - [ ] **Step 5:** Commit `feat(usuarios): reglas de alta y cambio de usuarios`
 
 ### Task 2: Listar y crear usuarios
@@ -82,7 +102,8 @@ test('grupos que quedarían sin líder', () => {
 
 **Interfaces — Produces:**
 - `GET /api/users` (admin) sin parámetros: igual que hoy (líderes posibles, lo usa `useLideres`).
-- `GET /api/users?todos=1` (admin): `{ data: { id, nombre_completo, email, rol, estado, grupos: { id, nombre }[] }[] }`
+- `GET /api/users?todos=1` (admin): `{ data: { id, nombre_completo, email, rol, es_superadmin, estado, grupos: { id, nombre }[] }[] }`
+- `exigirUsuario` entrega además `usuario.es_superadmin: boolean`; `GET /api/users/me` lo incluye en `data`.
 - `POST /api/users` (admin) `{ nombre, email, rol }` → `{ data: { id }, contrasena_temporal: string }`
 
 El disparador `handle_new_user` ya inserta la fila con rol `usuario`: al crear se hace **upsert** por `id`, no insert. Auth: `createUser({ email, password, email_confirm: true, app_metadata: { debe_cambiar_contrasena: true } })`. Actividad: `actividad_usuarios` `{ usuario_id: actor, accion: 'CREATE', tabla_afectada: 'users', registro_id }`.
@@ -90,6 +111,7 @@ El disparador `handle_new_user` ya inserta la fila con rol `usuario`: al crear s
 - [ ] **Step 1:** Mock: servidor HTTP que responde `/auth/v1/user`, `/auth/v1/admin/users[/:id]`, `/rest/v1/{users,grupos,jovenes,actividad_usuarios}` en memoria, con tokens `tok-admin`, `tok-lider`, `tok-baja`, `tok-temporal`; expone `/__estado`. Las pruebas lo arrancan junto con `next start` (compilado contra el mock).
 - [ ] **Step 2: Pruebas que fallan** (nombre → aserción):
   - `lider no lista ni crea` → 403, 403
+  - `administrador del comité crea un administrador` → 403; crea un líder → 200
   - `admin lista con grupos` → 200, el líder trae `grupos.length === 1`
   - `alta` → 200, `contrasena_temporal.length === 12`, fila con `rol: 'lider'`, Auth con `debe_cambiar_contrasena: true`, 1 registro de actividad
   - `correo repetido` → 400, mensaje `Ya hay una cuenta con ese correo`, la fila existente no cambia
@@ -111,13 +133,16 @@ El disparador `handle_new_user` ya inserta la fila con rol `usuario`: al crear s
 
 - [ ] **Step 1: Pruebas que fallan**
   - `admin no se desactiva a sí mismo` → 400
+  - `administrador del comité edita a otro admin o al superadmin` (PATCH y POST) → 403, 403 y nada cambia
+  - `administrador del comité sube un líder a admin` → 403
+  - `superadmin desactiva a un admin` → 200
   - `quitar rol a un líder sin relevo` → 400 y el grupo conserva su líder
   - `con relevo` → 200, `grupos.lider_id` = relevo, `rol: 'usuario'`
   - `relevo con grupo del mismo nombre` → 400 con `GRUPO_REPETIDO`, nada cambia
   - `asignar grupo` → 200, `lider_id` = `:id`; asignar a un rol `usuario` sin subirlo → 400
   - `nueva contraseña` → 200, 12 caracteres, marca en `true`
 - [ ] **Step 2:** `pnpm build && pnpm test:api` → FALLA
-- [ ] **Step 3:** Implementar, usando `errorDeCambio` y `gruposSinRelevo`.
+- [ ] **Step 3:** Implementar, usando `puedeAdministrar`, `errorDeCambio` y `gruposSinRelevo`.
 - [ ] **Step 4:** `pnpm build && pnpm test:api` → PASS
 - [ ] **Step 5:** Commit `feat(usuarios): editar, desactivar y traspasar grupos`
 
@@ -148,9 +173,9 @@ La pantalla usa `AuthShell` y los campos de `NuevaContrasenaForm`; al guardar, v
 
 **Interfaces — Consumes:** rutas de las tareas 2 y 3. **Produces:** `useUsuarios(): { usuarios, isLoading, error, refetch, crear, actualizar, nuevaContrasena }`
 
-"Usuarios" aparece en el menú solo para admin; quien entre por URL ve "Solo un administrador puede ver los usuarios". La ventana de contraseña muestra la clave una vez, con **Copiar** y **Enviar por WhatsApp** (`https://wa.me/?text=…` con correo, clave y dirección de `/login`). Al desactivar o quitar rol a quien lidera grupos, el formulario pide un nuevo líder por grupo antes de habilitar Guardar.
+"Usuarios" aparece en el menú solo para admin (incluido el superadmin); el administrador del comité ve todas las cuentas pero solo edita las que administra; quien entre por URL ve "Solo un administrador puede ver los usuarios". La ventana de contraseña muestra la clave una vez, con **Copiar** y **Enviar por WhatsApp** (`https://wa.me/?text=…` con correo, clave y dirección de `/login`). Al desactivar o quitar rol a quien lidera grupos, el formulario pide un nuevo líder por grupo antes de habilitar Guardar.
 
-- [ ] **Step 1:** Recorrido Playwright contra el mock: admin ve "Usuarios" en el menú → crea líder → ve una clave de 12 → la cierra → Editar → "Nueva contraseña" muestra otra distinta. Líder: no ve "Usuarios". Cero errores de página.
+- [ ] **Step 1:** Recorrido Playwright contra el mock: admin ve "Usuarios" en el menú → crea líder → ve una clave de 12 → la cierra → Editar → "Nueva contraseña" muestra otra distinta. Líder: no ve "Usuarios". Administrador del comité: sin botón Editar en superadmin ni admins. Cero errores de página.
 - [ ] **Step 2:** `node tests/e2e/usuarios.cjs` → FALLA
 - [ ] **Step 3:** Implementar.
 - [ ] **Step 4:** El recorrido pasa; capturas a 390 px y 1280 px revisadas.
@@ -177,18 +202,20 @@ El admin puede agregar a cualquiera; el líder del grupo, solo jóvenes sin grup
 - [ ] **Step 4:** `pnpm build && pnpm test:api` → PASS
 - [ ] **Step 5:** Commit `feat(grupos): el líder puede agregar jóvenes sin grupo`
 
-### Task 7: La base rechaza cuentas desactivadas
+### Task 7: La base protege los niveles y rechaza cuentas desactivadas
 
 **Files:** Create `supabase/migrations/<fecha>_cuentas_activas.sql`, `tests/sql/ensayo_cuentas_activas.sql`
+
+Además: columna `users.es_superadmin boolean not null default false` con índice único parcial (`where es_superadmin`); borrar la política `"Admins can update any user"`; y que `prevent_self_privilege_change` impida a **cualquier** sesión que no sea `service_role` cambiar `rol`, `estado`, `id`, `email` o `es_superadmin`. La columna debe existir antes de desplegar las rutas (la consultan): esta migración es aditiva y se aplica **antes** de fusionar. Marcar la cuenta del dueño es una sentencia aparte, ejecutada al aplicar y no guardada en el repositorio.
 
 **Interfaces — Produces:** `public.cuenta_activa() returns boolean` (`security definer`, `search_path` fijo, sin `execute` para `anon`): falso solo si la fila de `auth.uid()` en `users` no está `activo`.
 
 En cada tabla de `public`, una política `as restrictive for all to authenticated` con `cuenta_activa()`. En `users`, el `select` permite además la fila propia (`/api/users/me` la necesita para avisar "cuenta desactivada"). Borrar `"Lider can create grupo"` y `"Lider can update own grupo"`.
 
-- [ ] **Step 1:** Ensayo que simula con `request.jwt.claims` y termina en `raise exception` (no deja cambios): desactivado ve 0 jóvenes y 1 fila de `users` (la suya) y no puede reactivarse; líder activo ve los de su grupo y no puede crear grupos; admin activo ve todo.
+- [ ] **Step 1:** Ensayo que simula con `request.jwt.claims` y termina en `raise exception` (no deja cambios): desactivado ve 0 jóvenes y 1 fila de `users` (la suya) y no puede reactivarse; líder activo ve los de su grupo y no puede crear grupos; admin activo ve todo pero no puede cambiar el rol de nadie ni marcarse superadmin.
 - [ ] **Step 2:** Ejecutarlo en solo-reversión con la migración antepuesta → el mensaje `RESULTADO_ENSAYO` muestra los valores esperados.
 - [ ] **Step 3:** Commit `fix(db): las cuentas desactivadas no leen ni escriben`
-- [ ] **Step 4:** **Pedir permiso** y aplicar; verificar políticas y avisos de seguridad.
+- [ ] **Step 4:** **Pedir permiso**, aplicar y marcar al superadmin; verificar que hay exactamente uno, políticas y avisos de seguridad.
 
 ### Task 8: Retirar las Edge Functions y abrir el PR
 
@@ -198,4 +225,4 @@ En cada tabla de `public`, una política `as restrictive for all to authenticate
 - [ ] **Step 2:** Borrar las carpetas y actualizar `CLAUDE.md`.
 - [ ] **Step 3:** `pnpm test && pnpm build && pnpm test:api && node tests/e2e/usuarios.cjs && npx tsc --noEmit` → todo pasa
 - [ ] **Step 4:** Commit `chore: retirar las Edge Functions sin uso`, push y abrir PR.
-- [ ] **Step 5:** **Pedir permiso** para borrar las funciones de Supabase (después de fusionar).
+- [ ] **Step 5:** **Pedir permiso** para borrar las funciones de Supabase (después de fusionar). Mientras `auth` siga desplegada, un administrador del comité puede saltarse los niveles con ella.

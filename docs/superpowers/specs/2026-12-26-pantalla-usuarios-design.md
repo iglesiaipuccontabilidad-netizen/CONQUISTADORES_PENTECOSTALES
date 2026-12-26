@@ -14,11 +14,23 @@ crear líderes y asignarles grupos desde la app, sin tocar la base de datos.
 | B. Solo corregir fallas | Poco trabajo | Los líderes se siguen creando a mano |
 | C. Cada persona se registra y el admin aprueba | El admin no escribe datos | Obliga a abrir el registro de cuentas, que hoy está cerrado |
 
-## Qué verá el administrador
-Una sección **Usuarios** (`/dashboard/usuarios`), visible solo para admins:
+## Niveles
+| Nivel | Quién | Qué ve | Usuarios que administra |
+|---|---|---|---|
+| **Superadministrador** | El dueño de la app (una sola cuenta) | Todo | Todos, incluidos los administradores |
+| **Administrador del comité** | Quien dirige el comité de jóvenes | Todos los jóvenes y subgrupos | Solo líderes de subgrupo y cuentas sin permisos |
+| **Líder de subgrupo** | Cada líder | Los jóvenes de sus subgrupos | Ninguno |
+
+Nadie puede modificar la cuenta del superadministrador desde la app, y solo él
+crea, cambia o desactiva administradores.
+
+## Qué verán los administradores
+Una sección **Usuarios** (`/dashboard/usuarios`), para el superadministrador y el
+administrador del comité (este solo puede editar a quienes administra):
 
 - **Lista:** nombre, correo, rol, si está activo y qué grupos lidera.
-- **Crear usuario:** nombre, correo y rol (líder o administrador).
+- **Crear usuario:** nombre, correo y rol. El administrador del comité solo
+  puede crear líderes de subgrupo.
   La app genera una **contraseña temporal** que se muestra una sola vez, con
   botones para copiarla o enviarla por WhatsApp.
 - **Editar:** cambiar nombre o rol, desactivar o reactivar, y generar una nueva
@@ -29,8 +41,8 @@ Una sección **Usuarios** (`/dashboard/usuarios`), visible solo para admins:
 Quien entra con contraseña temporal debe cambiarla antes de usar la app.
 
 ## Reglas
-- Nadie puede desactivarse ni quitarse el rol de admin a sí mismo.
-- Siempre queda al menos un admin activo.
+- Nadie puede desactivarse ni cambiarse el rol a sí mismo, así que el
+  superadministrador siempre existe.
 - Si se desactiva o se quita el rol a alguien que lidera grupos, la app pide
   elegir el nuevo líder de cada grupo antes de guardar.
 - Las cuentas no se borran; se desactivan.
@@ -44,6 +56,10 @@ Quien entra con contraseña temporal debe cambiarla antes de usar la app.
 
 ## Base de datos (migración)
 - Las reglas de acceso solo cuentan el rol si la cuenta está **activa**.
+- Marca de superadministrador en `users` (su rol sigue siendo `admin`, así no
+  cambian los permisos sobre jóvenes y grupos).
+- Desde fuera del servidor de la app nadie puede cambiar roles, estados ni la
+  marca de superadministrador.
 - Se quita la posibilidad de que un líder cree o modifique grupos saltándose la
   app (la app lo hace desde el servidor, que ya valida permisos).
 
