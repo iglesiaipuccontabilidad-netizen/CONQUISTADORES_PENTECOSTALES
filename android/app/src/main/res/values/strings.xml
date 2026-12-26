@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Conquistadores</string>
-    <string name="dominio" translatable="false">conquistadores-pentecostales.vercel.app</string>
-    <string name="url_inicio" translatable="false">https://conquistadores-pentecostales.vercel.app/dashboard</string>
-    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://conquistadores-pentecostales.vercel.app\"}}]</string>
+    <string name="dominio" translatable="false">conquistadores-pentecostales-3ra.vercel.app</string>
+    <string name="url_inicio" translatable="false">https://conquistadores-pentecostales-3ra.vercel.app/dashboard</string>
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://conquistadores-pentecostales-3ra.vercel.app\"}}]</string>
 </resources>

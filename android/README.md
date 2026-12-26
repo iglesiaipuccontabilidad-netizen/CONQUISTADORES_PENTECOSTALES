@@ -1,6 +1,6 @@
 # App de Android
 
-Abre `https://conquistadores-pentecostales.vercel.app` a pantalla completa (Trusted Web Activity). Los cambios de la web aparecen sin volver a instalar el APK.
+Abre `https://conquistadores-pentecostales-3ra.vercel.app` a pantalla completa (Trusted Web Activity). Los cambios de la web aparecen sin volver a instalar el APK.
 
 ## Compilar
 

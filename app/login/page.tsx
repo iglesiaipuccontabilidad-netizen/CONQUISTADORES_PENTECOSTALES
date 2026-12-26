@@ -17,6 +17,7 @@ function mensajeDeIngreso(error = '') {
   if (/invalid login credentials/i.test(error)) return 'El correo o la contraseña no son correctos.'
   if (/not confirmed/i.test(error)) return 'Falta confirmar tu correo. Busca el mensaje que te enviamos.'
   if (/rate limit|too many/i.test(error)) return 'Hiciste muchos intentos. Espera unos minutos y vuelve a probar.'
+  if (/missing supabase/i.test(error)) return 'Esta dirección de la app no está conectada a la base de datos. Avísale a quien la administra.'
   return 'No se pudo iniciar sesión. Revisa tu conexión e intenta de nuevo.'
 }
 
