@@ -50,6 +50,49 @@ function validateCelular(celular: string): boolean {
   return /^\+57\d{10}$/.test(celular)
 }
 
+// Alcance de jóvenes visibles según el rol del usuario.
+// - admin: todos los jóvenes
+// - lider: solo los jóvenes de los grupos que lidera
+// - cualquier otro rol (o usuario inexistente/inactivo): sin acceso
+type JovenesScope =
+  | { kind: 'all' }
+  | { kind: 'grupos'; ids: string[] }
+  | { kind: 'denied' }
+
+async function getJovenesScope(userId: string): Promise<JovenesScope> {
+  const { data: currentUser } = await supabase
+    .from('users')
+    .select('rol, estado')
+    .eq('id', userId)
+    .single()
+
+  if (!currentUser || currentUser.estado !== 'activo') {
+    return { kind: 'denied' }
+  }
+
+  if (currentUser.rol === 'admin') {
+    return { kind: 'all' }
+  }
+
+  if (currentUser.rol === 'lider') {
+    const { data: grupos } = await supabase
+      .from('grupos')
+      .select('id')
+      .eq('lider_id', userId)
+
+    return { kind: 'grupos', ids: (grupos || []).map((g: { id: string }) => g.id) }
+  }
+
+  return { kind: 'denied' }
+}
+
+// Quita los caracteres con significado en la sintaxis de filtros de
+// PostgREST (`,` `(` `)` `.` `:` `*` `%` `\`) para que el texto de búsqueda
+// no pueda inyectar condiciones adicionales en `.or(...)`.
+function sanitizeSearchTerm(term: string): string {
+  return term.replace(/[,().:*%\\]/g, ' ').trim().slice(0, 100)
+}
+
 // ============================================
 // MAIN HANDLER
 // ============================================
@@ -58,8 +101,6 @@ Deno.serve(async (req) => {
   // Log para debugging CORS
   console.log('Request method:', req.method)
   console.log('Request URL:', req.url)
-  console.log('Request headers:', Object.fromEntries(req.headers.entries()))
-  console.log('Authorization header:', req.headers.get('Authorization'))
 
   // CORS preflight request
   if (req.method === 'OPTIONS') {
@@ -330,15 +371,13 @@ Deno.serve(async (req) => {
         return errorResponse('Token inválido', 401)
       }
 
-      // Obtener usuario actual
-      const { data: currentUser } = await supabase
-        .from('users')
-        .select('rol, id')
-        .eq('id', user.id)
-        .single()
-
-      if (!currentUser) {
-        return errorResponse('Usuario no encontrado', 404)
+      // Determinar qué jóvenes puede ver según su rol
+      const scope = await getJovenesScope(user.id)
+      if (scope.kind === 'denied') {
+        return errorResponse('No tienes permisos para ver jóvenes', 403)
+      }
+      if (scope.kind === 'grupos' && scope.ids.length === 0) {
+        return jsonResponse({ status: 'success', count: 0, jovenes: [] })
       }
 
       let query = supabase
@@ -347,17 +386,9 @@ Deno.serve(async (req) => {
         .eq('estado', 'activo')
         .order('nombre_completo')
 
-      // Si es líder, solo ve su grupo
-      if (currentUser.rol === 'lider') {
-        const { data: grupo } = await supabase
-          .from('grupos')
-          .select('id')
-          .eq('lider_id', user.id)
-          .single()
-
-        if (grupo) {
-          query = query.eq('grupo_id', grupo.id)
-        }
+      // Si es líder, solo ve los jóvenes de sus grupos
+      if (scope.kind === 'grupos') {
+        query = query.in('grupo_id', scope.ids)
       }
 
       const { data: jovenes, error } = await query
@@ -996,15 +1027,26 @@ Deno.serve(async (req) => {
         return errorResponse('Token inválido', 401)
       }
 
+      // Determinar qué jóvenes puede ver según su rol
+      const scope = await getJovenesScope(user.id)
+      if (scope.kind === 'denied') {
+        return errorResponse('No tienes permisos para ver jóvenes', 403)
+      }
+
       // Query parameters
-      const search = url.searchParams.get('q') || ''
+      const search = sanitizeSearchTerm(url.searchParams.get('q') || '')
       const grupo_id = url.searchParams.get('grupo_id')
+
+      // Un líder solo puede filtrar por sus propios grupos
+      if (scope.kind === 'grupos' && (scope.ids.length === 0 || (grupo_id && !scope.ids.includes(grupo_id)))) {
+        return jsonResponse({ status: 'success', count: 0, limit: 0, offset: 0, jovenes: [] })
+      }
       const estado_bautizado = url.searchParams.get('bautizado')
       const estado_sellado = url.searchParams.get('sellado')
       const estado_servidor = url.searchParams.get('servidor')
       const mes_nacimiento = url.searchParams.get('mes')
-      const limit = parseInt(url.searchParams.get('limit') || '50', 10)
-      const offset = parseInt(url.searchParams.get('offset') || '0', 10)
+      const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit') || '50', 10) || 50, 1), 100)
+      const offset = Math.max(parseInt(url.searchParams.get('offset') || '0', 10) || 0, 0)
 
       let query = supabase
         .from('jovenes')
@@ -1016,9 +1058,11 @@ Deno.serve(async (req) => {
         query = query.or(`nombre_completo.ilike.%${search}%,celular.ilike.%${search}%`)
       }
 
-      // Filtro por grupo
+      // Filtro por grupo (y restricción a los grupos del líder)
       if (grupo_id) {
         query = query.eq('grupo_id', grupo_id)
+      } else if (scope.kind === 'grupos') {
+        query = query.in('grupo_id', scope.ids)
       }
 
       // Filtros por estado
