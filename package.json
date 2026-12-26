@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --test tests/unit/*.test.mjs",
-    "test:api": "node --test --test-concurrency=1 tests/api/*.test.mjs"
+    "test:api": "pnpm build:prueba && node --test --test-concurrency=1 tests/api/*.test.mjs",
+    "build:prueba": "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329 NEXT_PUBLIC_SUPABASE_ANON_KEY=anon-prueba SUPABASE_SERVICE_ROLE_KEY=servicio-prueba next build"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",
