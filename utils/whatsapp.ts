@@ -20,5 +20,5 @@ export function formatearCelular(celular?: string | null): string {
 }
 
 export function mensajeCumpleanos(nombre: string): string {
-  return `¡Hola ${nombre}! Que Dios te bendiga grandemente en este día de tu cumpleaños. Te deseamos lo mejor, de parte de los Jóvenes de la IPUC Tercera.`
+  return `¡Hola ${nombre}! Que Dios te bendiga grandemente en este día de tu cumpleaños. Te deseamos lo mejor, de parte de los Jóvenes de la IPUC Unánimes.`
 }
