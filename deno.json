@@ -1,9 +1,0 @@
-{
-  "imports": {
-    "supabase": "npm:@supabase/supabase-js@2"
-  },
-  "compilerOptions": {
-    "lib": ["deno.window", "deno.ns"],
-    "strict": true
-  }
-}

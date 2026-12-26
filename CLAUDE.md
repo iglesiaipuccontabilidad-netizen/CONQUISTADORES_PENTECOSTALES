@@ -11,7 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Frontend**: Next.js 16.1.3, React 19.2.3, TypeScript 5.9.3
 - **Styling**: Tailwind CSS 4, Radix UI components, Framer Motion
 - **State Management**: TanStack React Query 5 (data fetching), React Hook Form 7 (forms), Zod 4 (validation)
-- **Backend**: Supabase Edge Functions (Deno runtime)
+- **Backend**: Next.js route handlers (`app/api/*`) with `supabase-js` (no Edge Functions)
 - **Database**: Supabase PostgreSQL (managed)
 - **Other**: jsPDF for PDF generation, recharts for data visualization
 
@@ -65,11 +65,6 @@ conquistadores-app/
 ├── types/                        # TypeScript definitions
 ├── utils/                        # Utility functions
 ├── supabase/
-│   ├── functions/                # Deno Edge Functions (backend)
-│   │   ├── auth/                 # Authentication endpoints
-│   │   ├── create-user/          # User creation
-│   │   ├── jovenes/              # Young people endpoints
-│   │   └── grupos/               # Group endpoints
 │   └── migrations/               # Database migrations
 ├── types.ts                      # Central type definitions
 ├── tsconfig.json                 # TypeScript config with path aliases
@@ -92,21 +87,29 @@ conquistadores-app/
 ## Architecture Patterns
 
 ### Authentication Flow
-1. User logs in via `/login` → POST `/app/api/auth` (proxies to Supabase Edge Function)
-2. Supabase returns JWT token + refresh token
-3. Access token stored in localStorage, refresh token in httpOnly cookie
-4. Protected routes redirect to `/login` if no token present
-5. Token included in Authorization header for all API requests
+1. The browser signs in with `supabase.auth` (`lib/supabase.ts`); supabase-js keeps and refreshes the session
+2. API requests send the access token in the `Authorization` header (`utils/api-client.ts`)
+3. Every protected route calls `exigirUsuario` (`lib/api-servidor.ts`): valid token, active account, no pending temporary password
+4. Accounts are created from the Usuarios screen with a temporary password that must be changed on first login
+
+### Roles
+| Level | Stored as | Manages |
+|---|---|---|
+| Superadministrador (only one) | `rol='admin'`, `es_superadmin=true` | Every account |
+| Administrador del comité | `rol='admin'` | All jovenes and grupos; líder and no-permission accounts |
+| Líder de subgrupo | `rol='lider'` | Jovenes of the grupos they lead |
+
+Rules live in `lib/usuarios.ts`. The server uses `service_role`, so each route checks permissions itself.
 
 ### Data Fetching
 - **React Query** manages server state with automatic caching (5 min staleTime)
 - Queries automatically refetch on window focus
 - Mutations use `onSuccess`/`onError` callbacks for optimistic updates
-- All API calls go through `app/api/*` routes (Next.js layer) which proxy to Supabase Edge Functions
+- All API calls go through `app/api/*` routes, which query Supabase directly
 
 ### Form Handling
 - **React Hook Form** + **Zod** for validation
-- Validation happens both frontend (Zod schemas) and backend (Edge Functions)
+- Validation happens both frontend (Zod schemas) and backend (API routes)
 - Common validation: email (RFC compliant), cedula (8-10 digits, unique), age (12-35), phone (+57 format)
 - Consent checkboxes must be marked before submission
 
@@ -137,7 +140,7 @@ All tables have RLS (Row Level Security) policies enabled. See ARCHITECTURE.md f
 | `types.ts` | Central TypeScript interfaces: `Joven`, `Grupo`, `User`, `RegistroJovenFormData` |
 | `lib/supabase.ts` | Supabase client singleton — always use this, never create new clients |
 | `app/providers.tsx` | React Query provider — must wrap app for data fetching to work |
-| `supabase/functions/auth/index.ts` | Authentication Edge Function — handles login/logout |
+| `lib/api-servidor.ts` | Session and permission checks for API routes |
 | `ARCHITECTURE.md` | Comprehensive system design, security model, deployment checklist |
 | `DATABASE_SCHEMA.md` | Detailed table schemas with constraints |
 
@@ -151,21 +154,13 @@ All tables have RLS (Row Level Security) policies enabled. See ARCHITECTURE.md f
 
 ### Updating Form Validation
 1. Modify Zod schema in the component or create new schema file
-2. Backend validation exists in Edge Function — update there too (in `supabase/functions/*/index.ts`)
+2. Backend validation exists in the API route — update there too (`app/api/*`, `lib/validar-*.ts`)
 3. Always validate on both sides (defense in depth)
 
 ### Adding API Endpoint
-1. Create `app/api/[resource]/route.ts` for Next.js layer
-2. This proxies/transforms requests to Supabase Edge Functions
-3. Add Bearer token auth header from request
-4. Return appropriate HTTP status codes (201 for create, 400 for validation, 401 for auth)
-
-### Working with Edge Functions
-- Located in `supabase/functions/`
-- Written in Deno (TypeScript runtime)
-- Use Supabase admin client or authenticated requests
-- Access environment variables via `Deno.env.get('VARIABLE_NAME')`
-- Deploy via Supabase CLI: `npx supabase functions deploy function-name`
+1. Create `app/api/[resource]/route.ts`
+2. Call `exigirUsuario` first and check the role
+3. Return appropriate HTTP status codes (400 validation, 401 auth, 403 permissions)
 
 ## Environment Setup
 
@@ -181,16 +176,20 @@ Create `.env.local` (copy from `.env.local.example`):
 1. **Never commit** `.env.local` or actual Supabase keys (use example file)
 2. **RLS is active** on all database tables — verify policies before operations
 3. **Age validation** must check birth date, not just input age (birthdays cross year boundaries)
-4. **Cedula uniqueness** enforced both by database constraint and Edge Function validation
+4. **Cedula uniqueness** enforced both by database constraint and server validation
 5. **Consent tracking** is required — 4 checkboxes (`datos_personales`, `whatsapp`, `procesamiento`, `terminos`)
 6. **Activity logging** auto-captures user actions via database triggers in `actividad_usuarios` table
 
 ## Testing Approach
 
+- `npm test` — user and level rules
+- `npm run test:api` — API routes against an in-memory Supabase mock (builds first)
+- `npm run build:prueba && node tests/e2e/usuarios.mjs` — browser walkthrough (needs Playwright)
+
 - **Manual testing**: Use the app in dev mode, verify forms and API responses
 - **Validation testing**: Check edge cases (invalid email, age < 12, duplicate cedula)
 - **Postman**: Collection available (`Conquistadores_API.postman_collection.json`) for API testing
-- **Browser DevTools**: Network tab shows Edge Function logs, Console shows frontend errors
+- **Browser DevTools**: Network tab shows API responses, Console shows frontend errors
 
 ## Performance Notes
 
@@ -202,7 +201,7 @@ Create `.env.local` (copy from `.env.local.example`):
 
 ## Known Patterns & Conventions
 
-1. **API responses** from Edge Functions follow pattern: `{ success: boolean, data?, error?, message? }`
+1. **API responses** follow pattern: `{ success: boolean, data?, error?, message? }`
 2. **Dates stored as ISO strings** in database (UTC), converted to local in frontend
 3. **Phone numbers** use Colombian format: `+57XXXXXXXXXX`
 4. **Estado field** is enum-like: `activo | inactivo | eliminado`
@@ -212,7 +211,7 @@ Create `.env.local` (copy from `.env.local.example`):
 ## Deployment
 
 - **Frontend**: Deploy Next.js build via Vercel or similar (create production build with `npm run build`)
-- **Backend**: Edge Functions deployed to Supabase via `npx supabase functions deploy`
+- **Backend**: ships with the Next.js app; database changes are in `supabase/migrations/`
 - **Database**: Managed by Supabase (auto-backups, replicas configured)
 - See ARCHITECTURE.md for pre-production checklist (HTTPS, rate limiting, RLS review, etc.)
 
@@ -220,7 +219,6 @@ Create `.env.local` (copy from `.env.local.example`):
 
 - **ARCHITECTURE.md** — Full system design, auth flow diagrams, security model
 - **DATABASE_SCHEMA.md** — Table definitions with all columns and constraints
-- **API_DOCUMENTATION.md** — Edge Function endpoints and request/response formats
 - **Supabase Docs**: https://supabase.com/docs — for SDK usage, Edge Functions, RLS, etc.
 - **Next.js 16 Docs**: https://nextjs.org/docs — for App Router, API routes, deployment
 
