@@ -1,6 +1,15 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-export default async function handler(req: Request) {
+const VALID_ROLES = ['admin', 'lider', 'usuario']
+
+function json(data: unknown, status: number) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') {
     return new Response('Method not allowed', { status: 405 })
   }
@@ -16,7 +25,39 @@ export default async function handler(req: Request) {
     }
   )
 
+  // Solo un administrador activo y autenticado puede crear usuarios.
+  // La clave anon es pública, así que no basta con que la petición
+  // traiga un JWT válido: hay que verificar que sea de un usuario admin.
+  const token = req.headers.get('Authorization')?.split('Bearer ')[1]
+  if (!token) {
+    return json({ error: 'Autenticación requerida' }, 401)
+  }
+
+  const { data: { user: caller }, error: authError } = await supabaseAdmin.auth.getUser(token)
+  if (authError || !caller) {
+    return json({ error: 'Token inválido' }, 401)
+  }
+
+  const { data: callerProfile } = await supabaseAdmin
+    .from('users')
+    .select('rol, estado')
+    .eq('id', caller.id)
+    .single()
+
+  if (callerProfile?.rol !== 'admin' || callerProfile?.estado !== 'activo') {
+    return json({ error: 'Solo los administradores pueden crear usuarios' }, 403)
+  }
+
   const { email, password, nombre_completo, rol } = await req.json()
+
+  if (!email || !password) {
+    return json({ error: 'Email y contraseña son obligatorios' }, 400)
+  }
+
+  const userRol = rol || 'usuario'
+  if (!VALID_ROLES.includes(userRol)) {
+    return json({ error: `Rol inválido. Debe ser uno de: ${VALID_ROLES.join(', ')}` }, 400)
+  }
 
   const { data, error } = await supabaseAdmin.auth.admin.createUser({
     email,
@@ -25,7 +66,7 @@ export default async function handler(req: Request) {
   })
 
   if (error) {
-    return new Response(JSON.stringify({ error: error.message }), { status: 400 })
+    return json({ error: error.message }, 400)
   }
 
   const userId = data.user.id
@@ -36,14 +77,14 @@ export default async function handler(req: Request) {
     .insert({
       id: userId,
       email,
-      nombre_completo: nombre_completo || 'Emma Andrade',
+      nombre_completo: nombre_completo || email.split('@')[0],
       estado: 'activo',
-      rol: rol || 'usuario'
+      rol: userRol
     })
 
   if (insertError) {
-    return new Response(JSON.stringify({ error: insertError.message }), { status: 400 })
+    return json({ error: insertError.message }, 400)
   }
 
-  return new Response(JSON.stringify({ success: true, userId }), { status: 200 })
-}
+  return json({ success: true, userId }, 200)
+})

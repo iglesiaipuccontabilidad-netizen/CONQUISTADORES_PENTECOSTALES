@@ -40,6 +40,29 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    // Todas las rutas requieren un usuario autenticado y activo con rol
+    // admin o lider. La clave anon es pública, así que un JWT válido de
+    // Supabase no basta por sí solo.
+    const token = req.headers.get('Authorization')?.split('Bearer ')[1]
+    if (!token) {
+      return errorResponse('Autenticación requerida', 401)
+    }
+
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token)
+    if (authError || !user) {
+      return errorResponse('Token inválido', 401)
+    }
+
+    const { data: currentUser } = await supabase
+      .from('users')
+      .select('rol, estado')
+      .eq('id', user.id)
+      .single()
+
+    if (!currentUser || currentUser.estado !== 'activo' || !['admin', 'lider'].includes(currentUser.rol)) {
+      return errorResponse('No tienes permisos para ver grupos', 403)
+    }
+
     // GET /grupos/:id
     const grupoMatch = path.match(/^\/grupos\/(.+)$/)
     if (grupoMatch && req.method === 'GET') {

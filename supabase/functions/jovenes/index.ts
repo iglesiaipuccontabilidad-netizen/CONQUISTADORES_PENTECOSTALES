@@ -38,6 +38,42 @@ function errorResponse(message: string, status = 400) {
 }
 
 // Validaciones
+// Alcance de jóvenes visibles según el rol del usuario.
+// - admin: todos los jóvenes
+// - lider: solo los jóvenes de los grupos que lidera
+// - cualquier otro rol (o usuario inexistente/inactivo): sin acceso
+type JovenesScope =
+  | { kind: 'all' }
+  | { kind: 'grupos'; ids: string[] }
+  | { kind: 'denied' }
+
+async function getJovenesScope(userId: string): Promise<JovenesScope> {
+  const { data: currentUser } = await supabase
+    .from('users')
+    .select('rol, estado')
+    .eq('id', userId)
+    .single()
+
+  if (!currentUser || currentUser.estado !== 'activo') {
+    return { kind: 'denied' }
+  }
+
+  if (currentUser.rol === 'admin') {
+    return { kind: 'all' }
+  }
+
+  if (currentUser.rol === 'lider') {
+    const { data: grupos } = await supabase
+      .from('grupos')
+      .select('id')
+      .eq('lider_id', userId)
+
+    return { kind: 'grupos', ids: (grupos || []).map((g: { id: string }) => g.id) }
+  }
+
+  return { kind: 'denied' }
+}
+
 function validateCelular(celular: string): boolean {
   return /^\d{10}$/.test(celular)
 }
@@ -80,15 +116,13 @@ Deno.serve(async (req: Request) => {
         return errorResponse('Token inválido', 401)
       }
 
-      // Obtener usuario actual
-      const { data: currentUser } = await supabase
-        .from('users')
-        .select('rol, id')
-        .eq('id', user.id)
-        .single()
-
-      if (!currentUser) {
-        return errorResponse('Usuario no encontrado', 404)
+      // Determinar qué jóvenes puede ver según su rol
+      const scope = await getJovenesScope(user.id)
+      if (scope.kind === 'denied') {
+        return errorResponse('No tienes permisos para ver jóvenes', 403)
+      }
+      if (scope.kind === 'grupos' && scope.ids.length === 0) {
+        return jsonResponse({ status: 'success', count: 0, jovenes: [] })
       }
 
       let query = supabase
@@ -97,17 +131,9 @@ Deno.serve(async (req: Request) => {
         .eq('estado', 'activo')
         .order('nombre_completo')
 
-      // Si es líder, solo ve su grupo
-      if (currentUser.rol === 'lider') {
-        const { data: grupo } = await supabase
-          .from('grupos')
-          .select('id')
-          .eq('lider_id', user.id)
-          .single()
-
-        if (grupo) {
-          query = query.eq('grupo_id', grupo.id)
-        }
+      // Si es líder, solo ve los jóvenes de sus grupos
+      if (scope.kind === 'grupos') {
+        query = query.in('grupo_id', scope.ids)
       }
 
       const { data: jovenes, error } = await query
@@ -143,7 +169,10 @@ Deno.serve(async (req: Request) => {
         console.log('❌ Auth error or no user found for token:', authError)
         return errorResponse('Token inválido', 401)
       }
-      console.log('👤 Authenticated user:', user.email)
+      const scope = await getJovenesScope(user.id)
+      if (scope.kind === 'denied') {
+        return errorResponse('No tienes permisos para ver jóvenes', 403)
+      }
 
       const { data: joven, error } = await supabase
         .from('jovenes')
@@ -154,6 +183,11 @@ Deno.serve(async (req: Request) => {
       if (error || !joven) {
         console.log('❌ Joven not found:', error)
         return errorResponse('Joven no encontrado', 404)
+      }
+
+      // Un líder solo puede ver jóvenes de sus grupos
+      if (scope.kind === 'grupos' && !scope.ids.includes(joven.grupo_id)) {
+        return errorResponse('No tienes permisos para ver este joven', 403)
       }
 
       // Calcular edad si no está en la base de datos o asegurar valor
@@ -168,7 +202,6 @@ Deno.serve(async (req: Request) => {
         joven.edad = age;
       }
 
-      console.log('✅ Returning joven:', joven?.nombre_completo)
       return jsonResponse({
         status: 'success',
         joven,

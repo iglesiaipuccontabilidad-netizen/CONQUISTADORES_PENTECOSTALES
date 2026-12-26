@@ -42,6 +42,21 @@ export async function GET(
       )
     }
 
+    // Solo admin, o el líder de este grupo, puede ver su detalle (incluye
+    // la lista de jóvenes con datos personales)
+    const { data: currentUser } = await supabase
+      .from('users')
+      .select('rol, estado')
+      .eq('id', user.id)
+      .single()
+
+    if (!currentUser || currentUser.estado !== 'activo') {
+      return NextResponse.json(
+        { error: 'No tienes permisos para ver este grupo' },
+        { status: 403 }
+      )
+    }
+
     // Obtener grupo con información del líder y jóvenes
     const { data: grupo, error } = await supabase
       .from('grupos')
@@ -57,6 +72,13 @@ export async function GET(
       return NextResponse.json(
         { error: 'Grupo no encontrado' },
         { status: 404 }
+      )
+    }
+
+    if (currentUser.rol !== 'admin' && grupo.lider_id !== user.id) {
+      return NextResponse.json(
+        { error: 'No tienes permisos para ver este grupo' },
+        { status: 403 }
       )
     }
 
@@ -136,8 +158,12 @@ export async function PUT(
       )
     }
 
-    // Filtrar solo campos permitidos
-    const allowedFields = ['nombre', 'descripcion', 'lider_id', 'estado']
+    // Filtrar solo campos permitidos. Un líder solo puede cambiar el nombre
+    // y la descripción de su grupo: reasignar el líder o cambiar el estado
+    // queda reservado al admin (se ignoran esos campos si los envía).
+    const allowedFields = currentUser.rol === 'admin'
+      ? ['nombre', 'descripcion', 'lider_id', 'estado']
+      : ['nombre', 'descripcion']
     const updateData: Record<string, unknown> = {}
     for (const field of allowedFields) {
       if (field in body) {
