@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { jwtDecode } from 'jwt-decode'
+import { verifyUserToken } from '@/lib/verify-token'
 import { createCorsResponse, createCorsErrorResponse, createCorsOptionsResponse } from '@/utils/cors'
 
 function getSupabaseClient() {
@@ -57,14 +57,9 @@ export async function GET(request: NextRequest) {
     const token = authHeader.split('Bearer ')[1]
     console.log('🔑 Token received, length:', token.length)
 
-    // Decode JWT to get user ID
-    let userId: string
-    try {
-      const decoded: any = jwtDecode(token)
-      userId = decoded.sub
-      console.log('✅ Token decoded, user ID:', userId)
-    } catch (err) {
-      console.log('❌ Invalid token:', err)
+    // Verificar la firma del token con Supabase Auth
+    const { user, error: authError } = await verifyUserToken(token)
+    if (authError || !user) {
       return NextResponse.json(
         { error: 'Token inválido' },
         { status: 401 }
@@ -160,14 +155,9 @@ export async function POST(request: NextRequest) {
     const token = authHeader.split('Bearer ')[1]
     const body = await request.json()
 
-    // Decode JWT to get user ID
-    let userId: string
-    try {
-      const decoded: any = jwtDecode(token)
-      userId = decoded.sub
-      console.log('✅ Token decoded for POST, user ID:', userId)
-    } catch (err) {
-      console.log('❌ Invalid token:', err)
+    // Verificar la firma del token con Supabase Auth
+    const { user, error: authError } = await verifyUserToken(token)
+    if (authError || !user) {
       return NextResponse.json(
         { error: 'Token inválido' },
         { status: 401 }
@@ -179,10 +169,31 @@ export async function POST(request: NextRequest) {
 
     console.log('✅ Auth user validated for POST')
 
+    // Solo se aceptan los campos editables del joven: el cliente no puede
+    // fijar id, estado, created_at, edad u otras columnas internas.
+    const allowedFields = [
+      'nombre_completo', 'fecha_nacimiento', 'celular', 'direccion', 'grupo_id',
+      'bautizado', 'sellado', 'servidor', 'simpatizante',
+      'consentimiento_datos_personales',
+    ]
+    const insertData: Record<string, unknown> = {}
+    for (const field of allowedFields) {
+      if (body && field in body) {
+        insertData[field] = body[field]
+      }
+    }
+
+    if (!insertData.nombre_completo || !insertData.fecha_nacimiento || !insertData.celular) {
+      return NextResponse.json(
+        { error: 'Campos obligatorios: nombre_completo, fecha_nacimiento, celular' },
+        { status: 400 }
+      )
+    }
+
     // Crear joven
     const { data: joven, error } = await userClient
       .from('jovenes')
-      .insert(body)
+      .insert(insertData)
       .select()
       .single()
 

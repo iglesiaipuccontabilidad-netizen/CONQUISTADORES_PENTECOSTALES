@@ -29,12 +29,17 @@ async function canManageJoven(
 ) {
   const { data: currentUser, error } = await (supabase as any)
     .from('users')
-    .select('rol, id')
+    .select('rol, id, estado')
     .eq('id', userId)
     .single()
 
   if (error) {
     return { allowed: false, currentUser: null, error }
+  }
+
+  // Usuarios inactivos o suspendidos no pueden gestionar jóvenes
+  if (currentUser?.estado !== 'activo') {
+    return { allowed: false, currentUser, error: null }
   }
 
   if (currentUser?.rol === 'admin') {
@@ -99,7 +104,7 @@ export async function GET(
       }
       console.error('Error al obtener joven:', error)
       return NextResponse.json(
-        { error: 'Error al obtener joven: ' + error.message },
+        { error: 'Error al obtener joven' },
         { status: 500 }
       )
     }
@@ -108,6 +113,19 @@ export async function GET(
       return NextResponse.json(
         { error: 'Joven no encontrado' },
         { status: 404 }
+      )
+    }
+
+    // Solo admin, o el líder del grupo al que pertenece el joven, puede verlo
+    const { allowed } = await canManageJoven(
+      supabase,
+      user.id,
+      (joven as { grupo_id: string | null }).grupo_id ?? null
+    )
+    if (!allowed) {
+      return NextResponse.json(
+        { error: 'No tienes permisos para ver este joven' },
+        { status: 403 }
       )
     }
 
@@ -226,7 +244,29 @@ export async function PUT(
       }
     }
 
-    console.log('📝 Updating joven with data:', updateData)
+    // Un líder solo puede mover el joven a otro grupo que también lidere
+    if (
+      currentUser?.rol === 'lider' &&
+      'grupo_id' in updateData &&
+      updateData.grupo_id !== (jovenActual as { grupo_id: string | null } | null)?.grupo_id
+    ) {
+      const { data: nuevoGrupo } = updateData.grupo_id
+        ? await supabase
+            .from('grupos')
+            .select('lider_id')
+            .eq('id', updateData.grupo_id)
+            .single()
+        : { data: null }
+
+      if ((nuevoGrupo as { lider_id: string | null } | null)?.lider_id !== user.id) {
+        return NextResponse.json(
+          { error: 'Solo puedes asignar el joven a un grupo que lideras' },
+          { status: 403 }
+        )
+      }
+    }
+
+    console.log('📝 Updating joven fields:', Object.keys(updateData))
 
     // Actualizar joven
     const queryResult: any = await (supabase as any)
@@ -242,7 +282,7 @@ export async function PUT(
       console.error('Error al actualizar joven:', error)
       console.error('Error details:', { message: error.message, code: error.code, details: error.details })
       return NextResponse.json(
-        { error: 'Error al actualizar joven: ' + error.message },
+        { error: 'Error al actualizar joven' },
         { status: 500 }
       )
     }
@@ -357,17 +397,17 @@ export async function DELETE(
       .eq('id', joven_id)
       .select()
 
-    const { data: result, error } = deleteQueryResult
+    const { error } = deleteQueryResult
 
     if (error) {
       console.error('💥 Error al eliminar joven:', error);
       return NextResponse.json(
-        { error: `Error al eliminar joven: ${error.message}` },
+        { error: 'Error al eliminar joven' },
         { status: 500 }
       )
     }
     
-    console.log('✅ Joven marcado como inactivo:', result);
+    console.log('✅ Joven marcado como inactivo:', joven_id);
 
     return NextResponse.json({
       success: true,

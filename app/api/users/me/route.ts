@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { jwtDecode } from 'jwt-decode'
+import { verifyUserToken } from '@/lib/verify-token'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -18,27 +18,22 @@ export async function GET(request: NextRequest) {
 
     const token = authHeader.split('Bearer ')[1]
 
-    // Decode JWT to get user ID and email
-    let userId: string
-    let userEmail: string
-    try {
-      const decoded: any = jwtDecode(token)
-      userId = decoded.sub
-      userEmail = decoded.email
-      console.log('✅ Token decoded, user ID:', userId, 'email:', userEmail)
-
-      if (!userEmail) {
-        console.log('❌ Missing email in JWT')
-        return NextResponse.json(
-          { error: 'Email no disponible en el token' },
-          { status: 400 }
-        )
-      }
-    } catch (err) {
-      console.log('❌ Invalid token:', err)
+    // Verificar la firma del token con Supabase Auth antes de confiar en
+    // su contenido (más abajo se puede crear un registro con service_role)
+    const { user, error: authError } = await verifyUserToken(token)
+    if (authError || !user) {
       return NextResponse.json(
         { error: 'Token inválido' },
         { status: 401 }
+      )
+    }
+
+    const userId = user.id
+    const userEmail = user.email
+    if (!userEmail) {
+      return NextResponse.json(
+        { error: 'Email no disponible en el token' },
+        { status: 400 }
       )
     }
 
@@ -67,7 +62,7 @@ export async function GET(request: NextRequest) {
       if (error.code !== 'PGRST116') {
         console.log('❌ Error fetching user (not a "not found" error):', error.code)
         return NextResponse.json(
-          { error: `Error al obtener usuario: ${error.message}` },
+          { error: 'Error al obtener usuario' },
           { status: 500 }
         )
       }
@@ -123,7 +118,7 @@ export async function GET(request: NextRequest) {
         console.log('❌ Error creating user:', createError?.message)
         console.log('❌ Create error details:', { code: createError?.code, details: createError?.details, hint: createError?.hint })
         return NextResponse.json(
-          { error: `No se pudo crear registro de usuario: ${createError?.message}` },
+          { error: 'No se pudo crear registro de usuario' },
           { status: 500 }
         )
       }

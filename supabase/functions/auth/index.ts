@@ -324,7 +324,10 @@ Deno.serve(async (req) => {
         console.log('❌ Auth error or no user found for token:', authError)
         return errorResponse('Token inválido', 401)
       }
-      console.log('👤 Authenticated user:', user.email)
+      const scope = await getJovenesScope(user.id)
+      if (scope.kind === 'denied') {
+        return errorResponse('No tienes permisos para ver jóvenes', 403)
+      }
 
       const { data: joven, error } = await supabase
         .from('jovenes')
@@ -335,6 +338,11 @@ Deno.serve(async (req) => {
       if (error || !joven) {
         console.log('❌ Joven not found:', error)
         return errorResponse('Joven no encontrado', 404)
+      }
+
+      // Un líder solo puede ver jóvenes de sus grupos
+      if (scope.kind === 'grupos' && !scope.ids.includes(joven.grupo_id)) {
+        return errorResponse('No tienes permisos para ver este joven', 403)
       }
 
       // Calcular edad si no está en la base de datos o asegurar valor
@@ -349,7 +357,6 @@ Deno.serve(async (req) => {
         joven.edad = age;
       }
 
-      console.log('✅ Returning joven:', joven?.nombre_completo)
       return jsonResponse({
         status: 'success',
         joven,
