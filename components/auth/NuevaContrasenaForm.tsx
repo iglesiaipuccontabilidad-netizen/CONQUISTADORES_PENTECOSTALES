@@ -18,16 +18,20 @@ function mensaje(error: { code?: string }) {
   }
 }
 
-export default function NuevaContrasenaForm({ clases, onLista }: {
+export default function NuevaContrasenaForm({ clases, onLista, guardar }: {
   clases: { campo: string; boton: string; error: string; mensaje?: string; ayuda?: string };
   onLista: () => void;
+  /** Otra forma de guardarla. Devuelve el mensaje de error, o null. */
+  guardar?: (password: string) => Promise<string | null>;
 }) {
   const form = useForm<NuevaContrasenaValues>({ resolver: zodResolver(nuevaContrasenaSchema), defaultValues: { password: '', confirmar: '' } });
   const { isSubmitting, errors } = form.formState;
 
   const enviar = form.handleSubmit(async ({ password }) => {
-    const { error } = await supabase.auth.updateUser({ password });
-    if (error) return form.setError('root', { message: mensaje(error) });
+    const fallo = guardar
+      ? await guardar(password)
+      : await supabase.auth.updateUser({ password }).then(({ error }) => (error ? mensaje(error) : null));
+    if (fallo) return form.setError('root', { message: fallo });
     form.reset();
     onLista();
   });

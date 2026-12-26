@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronRight, LogOut, Menu } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useLogout } from '@/hooks/useLogout';
 import { cn } from '@/lib/utils';
 import { bottomItems, isActive, moreItems, NUEVO_JOVEN } from './nav-items';
@@ -14,7 +15,9 @@ export default function BottomNav() {
   const pathname = usePathname();
   const logout = useLogout();
   const [open, setOpen] = useState(false);
-  const moreActive = moreItems.some((item) => isActive(pathname, item.href));
+  const { data: usuario } = useCurrentUser();
+  const opciones = moreItems.filter((item) => !item.soloAdmin || usuario?.rol === 'admin');
+  const moreActive = opciones.some((item) => isActive(pathname, item.href));
 
   const tab = 'flex flex-col items-center justify-center gap-1 min-h-16 text-xs font-semibold';
   const row = 'flex w-full items-center gap-4 min-h-14 px-3 rounded-xl text-base font-semibold text-slate-800 active:bg-slate-100';
@@ -45,7 +48,7 @@ export default function BottomNav() {
         <DialogContent className="top-auto bottom-0 translate-y-0 max-w-full rounded-t-3xl rounded-b-none border-0 p-4 pt-6 pb-[calc(1rem+env(safe-area-inset-bottom))] gap-1 bg-white">
           <DialogTitle className="px-3 pb-2 text-lg">Más opciones</DialogTitle>
           <DialogDescription className="sr-only">Otras secciones y cierre de sesión</DialogDescription>
-          {moreItems.map(({ href, label, icon: Icon }) => (
+          {opciones.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}

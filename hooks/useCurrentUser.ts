@@ -10,6 +10,8 @@ interface CurrentUser {
   nombre_completo: string
   telefono: string
   rol: 'admin' | 'lider' | 'usuario' | 'visitante'
+  es_superadmin: boolean
+  debe_cambiar_contrasena: boolean
   estado: 'activo' | 'inactivo' | 'suspendido'
   ultima_sesion: string | null
   created_at: string

@@ -85,3 +85,9 @@ export function gruposSinRelevo(
   const puedeLiderar = nuevo.estado === 'activo' && (nuevo.rol === 'admin' || nuevo.rol === 'lider')
   return puedeLiderar ? [] : liderados.filter((id) => !traspasos[id])
 }
+
+export function etiquetaRol(rol: string, esSuperadmin?: boolean): string {
+  if (rol === 'admin') return esSuperadmin ? 'Superadministrador' : 'Administrador del comité'
+  if (rol === 'lider') return 'Líder de subgrupo'
+  return 'Sin permisos'
+}

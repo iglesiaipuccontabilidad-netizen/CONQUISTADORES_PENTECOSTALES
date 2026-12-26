@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  generarContrasenaTemporal, validarAlta, puedeAdministrar, rolesQuePuedeDar, errorDeCambio, gruposSinRelevo,
+  generarContrasenaTemporal, validarAlta, puedeAdministrar, rolesQuePuedeDar, errorDeCambio, gruposSinRelevo, etiquetaRol,
 } from '../../lib/usuarios.ts'
 
 test('contraseña temporal', () => {
@@ -51,4 +51,11 @@ test('grupos que quedarían sin líder', () => {
   assert.deepEqual(gruposSinRelevo(['g1', 'g2'], { rol: 'usuario', estado: 'activo' }, { g1: 'x' }), ['g2'])
   assert.deepEqual(gruposSinRelevo(['g1'], { rol: 'lider', estado: 'inactivo' }, {}), ['g1'])
   assert.deepEqual(gruposSinRelevo(['g1'], { rol: 'admin', estado: 'activo' }, {}), [])
+})
+
+test('etiquetas de nivel', () => {
+  assert.equal(etiquetaRol('admin', true), 'Superadministrador')
+  assert.equal(etiquetaRol('admin', false), 'Administrador del comité')
+  assert.equal(etiquetaRol('lider'), 'Líder de subgrupo')
+  assert.equal(etiquetaRol('usuario'), 'Sin permisos')
 })

@@ -6,20 +6,28 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { useJovenes } from '@/hooks/useJovenes';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useJovenes, useSinGrupo } from '@/hooks/useJovenes';
 import { cn } from '@/lib/utils';
 import { normalizar } from '@/utils/texto';
 import type { Grupo } from '@/types/index';
 
 /** Elegir varios jóvenes y agregarlos al grupo de una vez. */
 export default function AgregarJovenesDialog({ grupo, grupos, onClose }: { grupo: Grupo; grupos: Grupo[]; onClose: () => void }) {
-  const { jovenes, updateJoven } = useJovenes();
+  const { jovenes, agregarAGrupo } = useJovenes();
+  const { data: usuario } = useCurrentUser();
+  const { data: sinGrupo } = useSinGrupo(usuario?.rol === 'lider');
   const [busqueda, setBusqueda] = useState('');
   const [elegidos, setElegidos] = useState<string[]>([]);
   const [guardando, setGuardando] = useState(false);
 
   // Primero quienes no tienen grupo
-  const candidatos = (jovenes ?? [])
+  // El líder solo ve a los suyos: los que no tienen grupo llegan aparte, con el nombre
+  const todos: { id: string; nombre_completo: string; grupo_id?: string | null }[] = [
+    ...(jovenes ?? []),
+    ...(sinGrupo ?? []).filter((s) => !jovenes?.some((j) => j.id === s.id)),
+  ];
+  const candidatos = todos
     .filter((j) => j.grupo_id !== grupo.id && normalizar(j.nombre_completo).includes(normalizar(busqueda.trim())))
     .sort((a, b) => Number(!!a.grupo_id) - Number(!!b.grupo_id));
 
@@ -28,9 +36,13 @@ export default function AgregarJovenesDialog({ grupo, grupos, onClose }: { grupo
 
   const agregar = async () => {
     setGuardando(true);
-    const resultados = await Promise.allSettled(elegidos.map((id) => updateJoven.mutateAsync({ id, data: { grupo_id: grupo.id } })));
+    let fallidos = elegidos;
+    try {
+      fallidos = (await agregarAGrupo.mutateAsync({ grupoId: grupo.id, ids: elegidos })).rechazados;
+    } catch {
+      // Se muestra abajo cuántos no se pudieron agregar
+    }
     setGuardando(false);
-    const fallidos = elegidos.filter((_, i) => resultados[i].status === 'rejected');
     const listos = elegidos.length - fallidos.length;
     if (listos) toast.success(listos === 1 ? '1 joven agregado' : `${listos} jóvenes agregados`);
     if (!fallidos.length) return onClose();

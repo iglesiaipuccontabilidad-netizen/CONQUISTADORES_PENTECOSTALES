@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useProtectedRoute } from '@/hooks/useProtectedRoute';
 import Sidebar from '@/components/dashboard/Sidebar';
 import BottomNav from '@/components/dashboard/BottomNav';
@@ -19,6 +19,7 @@ const TITULOS: Record<string, string> = {
   reportes: 'Reportes',
   estadisticas: 'Estadísticas',
   logs: 'Actividad',
+  usuarios: 'Usuarios',
   cumpleanos: 'Cumpleaños',
 };
 
@@ -36,6 +37,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const { data: usuario } = useCurrentUser();
   const cerrarSesion = useLogout();
+  const router = useRouter();
+  const temporal = !!usuario?.debe_cambiar_contrasena;
+
+  useEffect(() => {
+    if (temporal) router.replace('/cambiar-contrasena');
+  }, [temporal, router]);
 
   useEffect(() => {
     const timer = setTimeout(() => setMounted(true), 0);
@@ -43,7 +50,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, []);
 
   const cargando = !mounted || isLoading;
-  if (!cargando && !isAuthenticated) return null;
+  if ((!cargando && !isAuthenticated) || temporal) return null;
   if (usuario?.estado && usuario.estado !== 'activo') {
     return (
       <AvisoPantalla titulo="Tu cuenta está desactivada" texto="Comunícate con un administrador para volver a entrar.">

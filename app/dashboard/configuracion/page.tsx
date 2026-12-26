@@ -8,8 +8,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useInstalar } from '@/hooks/useInstalar';
 import { useLogout } from '@/hooks/useLogout';
+import { etiquetaRol } from '@/lib/usuarios';
 
-const ROLES = { admin: 'Administrador', lider: 'Líder', usuario: 'Usuario', visitante: 'Visitante' };
 const tarjeta = 'bg-white border border-slate-200 rounded-2xl p-5 md:p-6';
 const boton = 'h-12 px-5 rounded-xl text-base font-semibold';
 
@@ -40,7 +40,7 @@ export default function AjustesPage() {
       <section className={tarjeta} aria-labelledby="cuenta">
         <h2 id="cuenta" className="text-lg font-bold">Mi cuenta</h2>
         <dl className="mt-3 space-y-3">
-          {[['Nombre', usuario?.nombre_completo], ['Correo', session?.user.email], ['Rol', usuario && ROLES[usuario.rol]]].map(([label, valor]) => (
+          {[['Nombre', usuario?.nombre_completo], ['Correo', session?.user.email], ['Rol', usuario && etiquetaRol(usuario.rol, usuario.es_superadmin)]].map(([label, valor]) => (
             <div key={label} className="sm:grid sm:grid-cols-[140px_1fr]">
               <dt className="text-sm sm:text-base text-slate-600">{label}</dt>
               <dd className="font-medium break-words">{valor || 'Sin dato'}</dd>

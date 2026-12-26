@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, Cake, FileText, Home, Settings, UserCheck, UserPlus, Users,
+  Activity, BarChart3, Cake, FileText, Home, Settings, ShieldCheck, UserCheck, UserPlus, Users,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -7,6 +7,7 @@ export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  soloAdmin?: boolean;
 }
 
 export const NUEVO_JOVEN = '/dashboard/jovenes/nuevo';
@@ -19,6 +20,7 @@ export const navItems: NavItem[] = [
   { href: '/dashboard/reportes', label: 'Reportes', icon: FileText },
   { href: '/dashboard/estadisticas', label: 'Estadísticas', icon: BarChart3 },
   { href: '/dashboard/logs', label: 'Actividad', icon: Activity },
+  { href: '/dashboard/usuarios', label: 'Usuarios', icon: ShieldCheck, soloAdmin: true },
   { href: '/dashboard/configuracion', label: 'Ajustes', icon: Settings },
 ];
 
