@@ -59,7 +59,7 @@ curl -X POST https://dcgkzuouqeznxtfzgdil.supabase.co/functions/v1/auth \
   -H "Content-Type: application/json" \
   -d '{
     "email": "admin@conquistadores.com",
-    "password": "Admin123"
+    "password": "TU_CONTRASEÑA"
   }'
 ```
 
@@ -168,7 +168,7 @@ https://dcgkzuouqeznxtfzgdil.supabase.co
 ### Auth
 - Provider: Supabase Auth (JWT-based)
 - Email: admin@conquistadores.com
-- Password: Admin123
+- Password: TU_CONTRASEÑA
 
 ---
 
