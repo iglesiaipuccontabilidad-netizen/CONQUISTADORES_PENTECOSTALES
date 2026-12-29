@@ -19,14 +19,14 @@ async function aplicar(supabase: ClienteServidor, actorId: string, jovenId: stri
   const { data, error } = await supabase
     .from('jovenes')
     .update({ ...resto, ...(direccion ? { direccion } : {}), edad: calcularEdad(datos.fecha_nacimiento as string), consentimiento_datos_personales: true })
-    .eq('id', jovenId).eq('estado', 'activo').select('id')
+    .eq('id', jovenId).eq('estado', 'activo').select('id, nombre_completo')
   if (error) throw error
   if (!data.length) return 'Ese joven ya no está en la lista. Rechaza este envío.'
-  await registrarActividad(supabase, actorId, 'UPDATE', jovenId, `Datos actualizados: ${datos.nombre_completo}`)
+  await registrarActividad(supabase, actorId, 'UPDATE', jovenId, `Datos actualizados: ${data[0].nombre_completo}`)
   return null
 }
 
-// POST /api/solicitudes/[id] - { accion: 'aprobar' | 'rechazar' }
+// POST /api/solicitudes/[id] - { accion, joven_id?: a quién corresponde (null = otra persona), conservar_nombre? }
 export async function POST(request: NextRequest, { params }: Contexto) {
   try {
     const { id } = await params
@@ -34,9 +34,13 @@ export async function POST(request: NextRequest, { params }: Contexto) {
     if (acceso.respuesta) return acceso.respuesta
     const { supabase, usuario } = acceso
     if (usuario.rol !== 'admin') return responderError('Solo un administrador puede confirmar datos', 403)
-    const accion = (await leerObjeto(request))?.accion
+    const cuerpo = await leerObjeto(request)
+    const accion = cuerpo?.accion
     if (accion !== 'aprobar' && accion !== 'rechazar') return responderError('Acción no válida', 400)
     if (!esUuid(id)) return responderError('Envío no encontrado', 404)
+    // El administrador puede corregir a quién corresponde
+    const elegido = cuerpo && 'joven_id' in cuerpo ? cuerpo.joven_id : undefined
+    if (elegido !== undefined && elegido !== null && !esUuid(elegido)) return responderError('La persona elegida no es válida', 400)
 
     // Se marca primero: dos administradores a la vez no lo aplican dos veces
     const { data: tomadas, error } = await supabase
@@ -49,7 +53,10 @@ export async function POST(request: NextRequest, { params }: Contexto) {
 
     const devolver = () => supabase.from('solicitudes').update({ estado: 'pendiente', resuelta: null, resuelta_por: null }).eq('id', id)
     try {
-      const motivo = await aplicar(supabase, usuario.id, tomadas[0].joven_id, tomadas[0].datos)
+      const jovenId = elegido === undefined ? tomadas[0].joven_id : (elegido as string | null)
+      const datos = { ...tomadas[0].datos }
+      if (jovenId && cuerpo?.conservar_nombre === true) delete datos.nombre_completo
+      const motivo = await aplicar(supabase, usuario.id, jovenId, datos)
       if (motivo) {
         await devolver()
         return responderError(motivo, 400)

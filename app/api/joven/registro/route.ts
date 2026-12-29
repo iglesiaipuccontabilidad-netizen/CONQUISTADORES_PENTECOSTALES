@@ -1,5 +1,7 @@
 import { after, NextRequest, NextResponse } from 'next/server'
-import { clienteServidor, leerObjeto, type ClienteServidor } from '@/lib/api-servidor'
+import { clienteServidor, leerObjeto } from '@/lib/api-servidor'
+import { buscarCoincidencia } from '@/lib/coincidencias'
+import { listarRegistrados } from '@/lib/jovenes-nuevos'
 import { avisarAdministradores } from '@/lib/push'
 import { patronExacto, validarJoven } from '@/utils/validar-joven'
 
@@ -9,18 +11,6 @@ const MAX_PENDIENTES = 300
 const fallo = (error: string, status = 400) => NextResponse.json({ status: 'error', error }, { status })
 const recibido = () =>
   NextResponse.json({ status: 'success', message: 'Recibimos tus datos. Un líder los confirmará.' })
-
-/** ¿Es alguien ya registrado? Por nombre, o por celular y fecha de nacimiento (hay celulares compartidos). */
-async function buscarJoven(supabase: ClienteServidor, nombre: string, celular: string, fecha: string) {
-  const porNombre = await supabase
-    .from('jovenes').select('id').ilike('nombre_completo', patronExacto(nombre)).eq('estado', 'activo').limit(1)
-  if (porNombre.error) throw porNombre.error
-  if (porNombre.data.length) return porNombre.data[0].id as string
-  const porCelular = await supabase
-    .from('jovenes').select('id').eq('celular', celular).eq('fecha_nacimiento', fecha).eq('estado', 'activo').limit(1)
-  if (porCelular.error) throw porCelular.error
-  return (porCelular.data[0]?.id as string | undefined) ?? null
-}
 
 // POST /api/joven/registro - Enlace público para registrarse o actualizar datos.
 // Nunca cambia la lista de jóvenes ni revela quién está en ella: queda por confirmar.
@@ -41,7 +31,10 @@ export async function POST(request: NextRequest) {
     const nombre = campos.nombre_completo as string
     const celular = campos.celular as string
     const supabase = clienteServidor()
-    const jovenId = await buscarJoven(supabase, nombre, celular, campos.fecha_nacimiento as string)
+    const { id: jovenId } = buscarCoincidencia(
+      { nombre_completo: nombre, celular, fecha_nacimiento: campos.fecha_nacimiento as string },
+      await listarRegistrados(supabase)
+    )
     const fila = { joven_id: jovenId, nombre_completo: nombre, celular, datos: campos }
 
     // Si la misma persona vuelve a enviar, se reemplaza lo pendiente

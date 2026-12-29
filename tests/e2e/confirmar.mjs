@@ -18,11 +18,11 @@ const nueva = async () => {
   return page
 }
 
-async function enviarRegistro(nombre, numero) {
+async function enviarRegistro(nombre, numero, fecha = '2005-01-01') {
   const page = await nueva()
   await page.goto(`${APP}/registro`, { waitUntil: 'networkidle' })
   await page.getByLabel('Nombre completo').fill(nombre)
-  await page.getByLabel('Fecha de nacimiento').fill('2005-01-01')
+  await page.getByLabel('Fecha de nacimiento').fill(fecha)
   await page.getByLabel('Celular').fill(numero)
   await page.getByText('Bautizado', { exact: true }).click()
   await page.getByRole('checkbox', { name: /Autorizo/ }).click()
@@ -70,6 +70,20 @@ try {
   await adm.getByRole('button', { name: /Guardar|Registrar/ }).last().click()
   await adm.waitForURL(/dashboard\/jovenes$/)
   assert.ok((await estado()).jovenes.some((j) => j.nombre_completo === 'Directo Panel'))
+
+  // Escribió su nombre distinto y cambió de celular: el admin dice quién es
+  await enviarRegistro('Grupo Sin', '3116667777', '2004-04-04')
+  await adm.goto(`${APP}/dashboard/por-confirmar`, { waitUntil: 'networkidle' })
+  await adm.getByText('¿Será alguien que ya tenemos?').waitFor()
+  await adm.getByRole('button', { name: 'Es Sin Grupo' }).click()
+  await adm.getByText('Actualiza los datos de Sin Grupo').waitFor()
+  await adm.getByRole('checkbox', { name: 'Conservar el nombre que ya teníamos' }).check()
+  await captura(adm, 'es-esta-persona')
+  await adm.getByRole('button', { name: 'Aprobar a Grupo Sin' }).click()
+  await adm.getByText('No hay nada por confirmar').waitFor()
+  const corregido = (await estado()).jovenes.find((j) => j.id === ID.j1)
+  assert.equal(corregido.nombre_completo, 'Sin Grupo')
+  assert.equal(corregido.celular, '3116667777')
 
   // Tarjeta de cumpleaños
   await adm.goto(`${APP}/dashboard/cumpleanos`, { waitUntil: 'networkidle' })
