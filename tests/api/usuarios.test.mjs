@@ -228,3 +228,42 @@ describe('editar jóvenes', () => {
     assert.equal(r.status, 400)
   })
 })
+
+describe('casos límite de líderes', () => {
+  const crear = (cuerpo) => api('POST', '/api/grupos', TOKEN.adm, cuerpo)
+  const mock = (metodo, ruta, cuerpo) => fetch(`http://127.0.0.1:54329/rest/v1/${ruta}`, { method: metodo, body: JSON.stringify(cuerpo) })
+  const grupos = async () => (await estado()).grupos
+
+  test('al eliminar un joven que lidera, el grupo queda sin líder', async () => {
+    await crear({ nombre: 'Teatro', lider_joven_id: ID.j1 })
+    assert.equal((await api('DELETE', `/api/jovenes/${ID.j1}`, TOKEN.adm)).status, 200)
+    assert.equal((await grupos()).find((g) => g.nombre === 'Teatro').lider_joven_id, null)
+  })
+  test('dar acceso ignora los grupos ya eliminados con el mismo nombre', async () => {
+    await mock('POST', 'grupos', { nombre: 'Teatro', estado: 'inactivo', lider_joven_id: ID.j1, created_by: ID.adm })
+    await crear({ nombre: 'Teatro', lider_joven_id: ID.j1 })
+    const r = await api('POST', '/api/users', TOKEN.adm, { ...nueva, joven_id: ID.j1 })
+    assert.equal(r.status, 200)
+    assert.equal(r.body.aviso, undefined)
+    assert.equal((await grupos()).find((g) => g.estado === 'activo' && g.nombre === 'Teatro').lider_id, r.body.data.id)
+  })
+  test('si los grupos no se pueden pasar a la cuenta, avisa', async () => {
+    await crear({ nombre: 'Teatro', lider_joven_id: ID.j1 })
+    await fallarEn('PATCH grupos')
+    const r = await api('POST', '/api/users', TOKEN.adm, { ...nueva, joven_id: ID.j1 })
+    assert.equal(r.status, 200)
+    assert.match(r.body.aviso, /grupo/)
+  })
+  test('editar sin cambiar el nombre no exige que sea único', async () => {
+    await mock('PATCH', `grupos?id=eq.${ID.g2}`, { nombre: 'Jovenes A' })
+    const r = await api('PUT', `/api/grupos/${ID.g1}`, TOKEN.adm, { nombre: 'Jovenes A', descripcion: 'x' })
+    assert.equal(r.status, 200)
+  })
+  test('joven con cuenta desactivada: pide reactivarla', async () => {
+    const id = (await api('POST', '/api/users', TOKEN.adm, { ...nueva, joven_id: ID.j1 })).body.data.id
+    await api('PATCH', `/api/users/${id}`, TOKEN.adm, { estado: 'inactivo' })
+    const r = await crear({ nombre: 'Coro', lider_joven_id: ID.j1 })
+    assert.equal(r.status, 400)
+    assert.match(r.body.error, /desactivada/)
+  })
+})

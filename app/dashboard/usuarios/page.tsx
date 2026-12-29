@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock, Pencil, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import ContrasenaTemporalDialog, { type Credencial } from '@/components/dashboard/ContrasenaTemporalDialog';
@@ -29,6 +29,13 @@ function Usuarios() {
   const jovenInicial = useSearchParams().get('joven');
   const [abierto, setAbierto] = useState<Usuario | 'nuevo' | null>(jovenInicial ? 'nuevo' : null);
   const [credencial, setCredencial] = useState<Credencial | null>(null);
+
+  const router = useRouter();
+  // Al cerrar se quita ?joven=, para que la siguiente cuenta no quede ligada a ese joven
+  const cerrar = () => {
+    setAbierto(null);
+    if (jovenInicial) router.replace('/dashboard/usuarios');
+  };
 
   if (cargandoActor) return <CargandoFormulario />;
   if (!actor || !esAdmin) return <Vacio icon={Lock} titulo="Solo un administrador puede ver los usuarios" />;
@@ -73,10 +80,11 @@ function Usuarios() {
           jovenInicial={abierto === 'nuevo' ? jovenInicial : null}
           usuarios={usuarios}
           actor={actor}
-          onClose={() => setAbierto(null)}
+          onClose={cerrar}
           onCrear={async (datos) => {
-            const contrasena = await crear.mutateAsync(datos);
-            setAbierto(null);
+            const { contrasena_temporal: contrasena, aviso } = await crear.mutateAsync(datos);
+            cerrar();
+            if (aviso) toast.error(aviso, { duration: 15_000 });
             setCredencial({ nombre: datos.nombre.trim(), email: datos.email.trim().toLowerCase(), contrasena });
           }}
           onGuardar={async (cambios) => {

@@ -85,3 +85,8 @@ el rol `visitante` y cambiar la configuración del panel de Supabase.
 - Recorrido en navegador: crear líder, primer ingreso, cambio de contraseña,
   agregar un joven sin grupo.
 - Nada se aplica en producción ni se fusiona sin tu permiso.
+
+## Cambio del 29 de diciembre: cualquiera puede ser líder
+- El líder de un grupo puede ser una cuenta, **cualquier joven registrado** (sin
+  cuenta) o nadie todavía.
+- "Dar acceso a la app" crea la cuenta de ese joven y le pasa sus grupos.

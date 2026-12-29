@@ -109,6 +109,9 @@ export async function DELETE(request: NextRequest, { params }: Contexto) {
 
     const { error } = await abierto.supabase.from('jovenes').update({ estado: 'inactivo' }).eq('id', id)
     if (error) throw error
+    // Si lideraba un grupo sin tener cuenta, el grupo queda sin líder
+    const grupos = await abierto.supabase.from('grupos').update({ lider_joven_id: null }).eq('lider_joven_id', id)
+    if (grupos.error) throw grupos.error
     return NextResponse.json({ success: true, message: 'Joven eliminado correctamente' })
   } catch (error) {
     return errorInterno('DELETE /api/jovenes/[id]', error, 'Error al eliminar joven')

@@ -71,7 +71,7 @@ export default function UsuarioDialog({ usuario, jovenInicial, usuarios, actor, 
           grupos: puedeLiderar ? asignar : [],
           traspasos: Object.fromEntries(Object.entries(traspasos).filter(([, lider]) => lider)),
         })
-      : onCrear({ nombre, email, rol, ...(jovenId && { joven_id: jovenId }) }));
+      : onCrear({ nombre, email, rol, ...(sinCuenta.some((j) => j.id === jovenId) && { joven_id: jovenId }) }));
   };
 
   return (

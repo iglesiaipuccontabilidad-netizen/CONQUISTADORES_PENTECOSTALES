@@ -73,6 +73,10 @@ try {
   const teatro = (await estado()).grupos.find((g) => g.nombre === 'Teatro')
   assert.equal(teatro.lider_joven_id, null)
   assert.ok(teatro.lider_id)
+  // La siguiente cuenta ya no queda ligada a ese joven
+  await sup.getByRole('button', { name: 'Crear usuario' }).click()
+  assert.equal(await sup.getByLabel('Nombre', { exact: true }).inputValue(), '')
+  await sup.getByRole('button', { name: 'Cancelar' }).click()
 
   // Administrador del comité: no puede editar al superadmin ni a otros admins
   const adm = await entrar('adm@x.co', 'Clave-segura-1', 390)

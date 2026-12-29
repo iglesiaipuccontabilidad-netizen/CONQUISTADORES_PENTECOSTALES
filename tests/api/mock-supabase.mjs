@@ -170,6 +170,11 @@ async function manejar(req, res, cuerpo) {
   }
   if (req.method === 'PATCH') {
     const filas = filtrar(db[tabla], url.searchParams)
+    // Como unique_grupo_name_per_lider
+    if (tabla === 'grupos' && cuerpo.lider_id) {
+      const nombres = [...filas, ...db.grupos.filter((g) => g.lider_id === cuerpo.lider_id && !filas.includes(g))].map((g) => g.nombre)
+      if (new Set(nombres).size < nombres.length) return enviar(409, { code: '23505', message: 'duplicate key' })
+    }
     filas.forEach((f) => Object.assign(f, cuerpo))
     return responder(filas)
   }

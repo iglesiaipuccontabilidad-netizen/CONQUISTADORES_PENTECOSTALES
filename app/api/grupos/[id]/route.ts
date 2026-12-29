@@ -58,7 +58,7 @@ export async function PUT(request: NextRequest, { params }: Contexto) {
     if (!cuerpo) return responderError('Cuerpo de la petición inválido', 400)
     // Un líder solo cambia el nombre y la descripción: el líder y el estado los decide el admin
     const permitidos = usuario.rol === 'admin' ? ['nombre', 'descripcion', 'lider_id', 'lider_joven_id', 'estado'] : ['nombre', 'descripcion']
-    const validacion = await validarGrupo(supabase, cuerpo, permitidos, id)
+    const validacion = await validarGrupo(supabase, cuerpo, permitidos, id, abierto.grupo.nombre)
     if (validacion.error !== null) return responderError(validacion.error, 400)
     if (Object.keys(validacion.campos).length === 0) return responderError('No hay cambios para guardar', 400)
 

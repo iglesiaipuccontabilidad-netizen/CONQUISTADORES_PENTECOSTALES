@@ -92,13 +92,17 @@ export async function POST(request: NextRequest) {
     }
 
     // Los grupos que esa persona ya lideraba pasan a su cuenta
+    let aviso: string | undefined
     if (jovenId !== null) {
-      const traspaso = await supabase.from('grupos').update({ lider_id: id, lider_joven_id: null }).eq('lider_joven_id', jovenId)
-      if (traspaso.error) console.error('POST /api/users: no se pudieron pasar los grupos a la cuenta:', traspaso.error)
+      const traspaso = await supabase.from('grupos').update({ lider_id: id, lider_joven_id: null }).eq('lider_joven_id', jovenId).eq('estado', 'activo')
+      if (traspaso.error) {
+        console.error('POST /api/users: no se pudieron pasar los grupos a la cuenta:', traspaso.error)
+        aviso = 'La cuenta quedó creada, pero sus grupos no se le asignaron. Asígnalos desde Editar.'
+      }
     }
 
     await registrarCambioDeCuenta(supabase, usuario.id, 'CREATE', id, { rol: campos.rol })
-    return NextResponse.json({ success: true, data: { id }, contrasena_temporal: contrasena })
+    return NextResponse.json({ success: true, data: { id }, contrasena_temporal: contrasena, aviso })
   } catch (error) {
     return errorInterno('POST /api/users', error)
   }

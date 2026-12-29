@@ -33,6 +33,7 @@ async function validarLider(supabase: ClienteServidor, datos: Record<string, unk
   const propia = await supabase.from('users').select('id, rol, estado').eq('joven_id', joven).maybeSingle()
   if (propia.error) throw propia.error
   if (!propia.data) return lider(null, joven)
+  if (propia.data.estado !== 'activo') return { error: 'La cuenta de esa persona está desactivada. Reactívala en Usuarios.' }
   if (!puedeLiderar(propia.data)) return { error: 'Esa persona tiene una cuenta sin permisos. Dale el rol de líder en Usuarios.' }
   return lider(propia.data.id, null)
 }
@@ -42,7 +43,8 @@ export async function validarGrupo(
   supabase: ClienteServidor,
   datos: Record<string, unknown>,
   permitidos: readonly string[],
-  grupoId?: string
+  grupoId?: string,
+  nombreActual?: string
 ): Promise<{ error: string } | { error: null; campos: Record<string, unknown> }> {
   let campos: Record<string, unknown> = {}
   const viene = (campo: string) => permitidos.includes(campo) && campo in datos
@@ -50,10 +52,12 @@ export async function validarGrupo(
   if (viene('nombre')) {
     const nombre = typeof datos.nombre === 'string' ? datos.nombre.trim().replace(/\s+/g, ' ') : ''
     if (nombre.length < 3 || nombre.length > MAX_NOMBRE) return { error: `El nombre del grupo debe tener entre 3 y ${MAX_NOMBRE} caracteres` }
-    const { data, error } = await supabase
-      .from('grupos').select('id').ilike('nombre', patronExacto(nombre)).eq('estado', 'activo')
-    if (error) throw error
-    if (data.some((g) => g.id !== grupoId)) return { error: 'Ya existe un grupo con ese nombre' }
+    if (nombre !== nombreActual) {
+      const { data, error } = await supabase
+        .from('grupos').select('id').ilike('nombre', patronExacto(nombre)).eq('estado', 'activo')
+      if (error) throw error
+      if (data.some((g) => g.id !== grupoId)) return { error: 'Ya existe un grupo con ese nombre' }
+    }
     campos.nombre = nombre
   }
 
