@@ -184,7 +184,7 @@ Create `.env.local` (copy from `.env.local.example`):
 
 - `npm test` — user and level rules
 - `npm run test:api` — API routes against an in-memory Supabase mock (builds first)
-- `npm run build:prueba && node tests/e2e/usuarios.mjs` — browser walkthrough (needs Playwright)
+- `npm run build:prueba && node tests/e2e/<usuarios|buscador|recorrido>.mjs` — browser tests (need Playwright): user flows, person search on a phone, every screen at 360px
 
 - **Manual testing**: Use the app in dev mode, verify forms and API responses
 - **Validation testing**: Check edge cases (invalid email, age < 12, duplicate cedula)

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -37,7 +38,13 @@ export default function GrupoForm({ grupo, esAdmin, textoGuardar, onGuardar, onC
   const { isSubmitting, errors } = form.formState;
 
   const unaVez = useUnaVez();
+  const [buscando, setBuscando] = useState(false);
   const enviar = form.handleSubmit(({ lider, ...datos }) => unaVez(async () => {
+    // Escribir un nombre no lo elige: se avisa en vez de guardar otra cosa
+    if (esAdmin && buscando) {
+      form.setError('lider', { message: 'Toca un nombre de la lista para elegirlo' });
+      return;
+    }
     try {
       await onGuardar(esAdmin ? { ...datos, ...camposLider(lider) } : datos);
     } catch (error) {
@@ -60,7 +67,11 @@ export default function GrupoForm({ grupo, esAdmin, textoGuardar, onGuardar, onC
             <FormField control={form.control} name="lider" render={({ field }) => (
               <FormItem>
                 <FormLabel className={etiqueta}>Líder</FormLabel>
-                <SelectorLider value={field.value} onChange={field.onChange} />
+                <SelectorLider
+                  value={field.value}
+                  onChange={(valor) => { field.onChange(valor); form.clearErrors('lider'); }}
+                  onPendiente={(pendiente) => { setBuscando(pendiente); if (!pendiente) form.clearErrors('lider'); }}
+                />
                 <FormMessage />
               </FormItem>
             )} />

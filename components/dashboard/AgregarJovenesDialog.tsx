@@ -10,7 +10,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useJovenes, useSinGrupo } from '@/hooks/useJovenes';
 import { mensajeDeError } from '@/utils/errores';
 import { cn } from '@/lib/utils';
-import { normalizar } from '@/utils/texto';
+import { coincideNombre } from '@/utils/texto';
 import type { Grupo } from '@/types/index';
 
 /** Elegir varios jóvenes y agregarlos al grupo de una vez. */
@@ -29,7 +29,7 @@ export default function AgregarJovenesDialog({ grupo, grupos, onClose }: { grupo
     ...(sinGrupo ?? []).filter((s) => !jovenes?.some((j) => j.id === s.id)),
   ];
   const candidatos = todos
-    .filter((j) => j.grupo_id !== grupo.id && normalizar(j.nombre_completo).includes(normalizar(busqueda.trim())))
+    .filter((j) => j.grupo_id !== grupo.id && coincideNombre(j.nombre_completo, busqueda))
     .sort((a, b) => Number(!!a.grupo_id) - Number(!!b.grupo_id));
 
   const alternar = (id: string) =>

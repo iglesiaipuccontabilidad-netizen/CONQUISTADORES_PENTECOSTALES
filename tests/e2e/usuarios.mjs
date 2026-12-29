@@ -59,7 +59,7 @@ try {
   await sup.goto(`${APP}/dashboard/grupos/nuevo`)
   await sup.getByLabel('Nombre del grupo').fill('Teatro')
   await sup.getByLabel('Buscar líder').fill('sin gru')
-  await sup.getByLabel('Líder', { exact: true }).selectOption(`j:${ID.j1}`)
+  await sup.getByRole('list', { name: 'Personas' }).getByRole('button', { name: /Sin Grupo/ }).click()
   await captura(sup, 'grupo-lider-joven')
   await sup.getByRole('button', { name: 'Crear grupo' }).click()
   await sup.getByText('Lidera Sin Grupo').waitFor()
