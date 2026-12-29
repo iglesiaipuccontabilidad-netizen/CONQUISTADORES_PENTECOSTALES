@@ -10,7 +10,7 @@ import { useJovenes } from '@/hooks/useJovenes';
 
 export default function NuevoJovenPage() {
   const router = useRouter();
-  const { createJovenPublic } = useJovenes();
+  const { crearJoven } = useJovenes();
   const { grupos, isLoading: cargandoGrupos, error, refetch } = useGrupos();
   const { data: usuario, isLoading: cargandoUsuario } = useCurrentUser();
 
@@ -27,7 +27,7 @@ export default function NuevoJovenPage() {
         textoGuardar="Registrar joven"
         onCancelar={() => router.push('/dashboard/jovenes')}
         onGuardar={async (datos) => {
-          await createJovenPublic.mutateAsync({ ...datos, consentimiento_datos_personales: true });
+          await crearJoven.mutateAsync({ ...datos, consentimiento_datos_personales: true });
           toast.success(`${datos.nombre_completo} quedó registrado`);
           router.push('/dashboard/jovenes');
         }}

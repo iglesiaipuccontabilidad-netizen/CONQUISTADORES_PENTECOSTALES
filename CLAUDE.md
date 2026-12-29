@@ -49,7 +49,8 @@ conquistadores-app/
 │   │   ├── layout.tsx             # Dashboard layout with nav
 │   │   └── template.tsx           # Dashboard template
 │   └── api/                       # Next.js API routes
-│       ├── joven/registro/route.ts     # Public registration endpoint
+│       ├── joven/registro/route.ts     # Public link: register or update, waits for approval
+│       ├── solicitudes/                # Admin approval of public submissions
 │       ├── jovenes/route.ts            # List/filter young people
 │       ├── jovenes/[id]/route.ts       # Get/update/delete individual
 │       ├── grupos/route.ts             # Group management
@@ -162,6 +163,10 @@ All tables have RLS (Row Level Security) policies enabled. See ARCHITECTURE.md f
 2. Call `exigirUsuario` first and check the role
 3. Return appropriate HTTP status codes (400 validation, 401 auth, 403 permissions)
 
+## Public submissions
+- `/registro` never writes to `jovenes`: it creates a row in `solicitudes` that an admin approves in `/dashboard/por-confirmar`
+- Admins and leaders register directly through `POST /api/jovenes`
+
 ## Notifications
 - Web Push: `public/sw.js`, `lib/push.ts`, `lib/avisos.ts` (rules), `app/api/notificaciones/*`
 - Daily birthdays: pg_cron job `notificaciones-cumpleanos` (8:00 Colombia) calls `POST /api/cron/notificaciones`
@@ -190,7 +195,7 @@ Create `.env.local` (copy from `.env.local.example`):
 
 - `npm test` — user and level rules
 - `npm run test:api` — API routes against an in-memory Supabase mock (builds first)
-- `npm run build:prueba && node tests/e2e/<usuarios|buscador|recorrido>.mjs` — browser tests (need Playwright): user flows, person search on a phone, every screen at 360px
+- `npm run build:prueba && node tests/e2e/<usuarios|buscador|confirmar|avisos|recorrido>.mjs` — browser tests (need Playwright): user flows, person search on a phone, every screen at 360px
 
 - **Manual testing**: Use the app in dev mode, verify forms and API responses
 - **Validation testing**: Check edge cases (invalid email, age < 12, duplicate cedula)

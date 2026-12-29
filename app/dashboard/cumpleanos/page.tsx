@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Cake, Send } from 'lucide-react';
+import { Cake, Image as ImageIcon, Send } from 'lucide-react';
 import { useCumpleanos, type CumpleanosDetalle } from '@/hooks/useCumpleanos';
+import TarjetaCumpleanos from '@/components/dashboard/TarjetaCumpleanos';
 import { ErrorCarga, Vacio } from '@/components/dashboard/estado-ui';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -13,6 +14,7 @@ import { enlaceWhatsApp, formatearCelular, mensajeCumpleanos } from '@/utils/wha
 export default function CumpleanosPage() {
   const { isLoading, error, refetch, cumpleanosHoy, jovenesPorMes, proximos30 } = useCumpleanos();
   const [vista, setVista] = useState<'proximos' | 'mes'>('proximos');
+  const [tarjetaDe, setTarjetaDe] = useState<CumpleanosDetalle | null>(null);
 
   if (isLoading) {
     return (
@@ -56,6 +58,9 @@ export default function CumpleanosPage() {
                   </div>
                 </div>
                 <Felicitar joven={joven} grande />
+                <button type="button" onClick={() => setTarjetaDe(joven)} aria-label={`Tarjeta de ${joven.nombre_completo}`} className="mt-2 w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 font-semibold text-blue-800">
+                  <ImageIcon size={18} aria-hidden /> Crear tarjeta
+                </button>
               </li>
             ))}
           </ul>
@@ -100,12 +105,16 @@ export default function CumpleanosPage() {
                   {yaPaso || joven.dias === 0
                     ? <Felicitar joven={joven} />
                     : <span className="shrink-0 text-sm font-semibold text-blue-800">{faltan(joven.dias)}</span>}
+                  <button type="button" onClick={() => setTarjetaDe(joven)} aria-label={`Tarjeta de ${joven.nombre_completo}`} className="h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-xl text-blue-700 hover:bg-blue-50">
+                    <ImageIcon size={20} aria-hidden />
+                  </button>
                 </li>
               );
             })}
           </ul>
         )}
       </section>
+      {tarjetaDe && <TarjetaCumpleanos joven={tarjetaDe} onClose={() => setTarjetaDe(null)} />}
     </div>
   );
 }

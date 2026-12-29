@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Cake, ChevronRight, MessageCircle, UserCheck, UserPlus } from 'lucide-react';
+import { Cake, ChevronRight, ClipboardCheck, MessageCircle, UserCheck, UserPlus } from 'lucide-react';
 import { ErrorCarga } from '@/components/dashboard/estado-ui';
 import { ESTADOS } from '@/components/dashboard/estados';
 import Inicial from '@/components/dashboard/Inicial';
@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCumpleanos } from '@/hooks/useCumpleanos';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useJovenes } from '@/hooks/useJovenes';
+import { useSolicitudes } from '@/hooks/useSolicitudes';
 import { enlaceWhatsApp, mensajeCumpleanos } from '@/utils/whatsapp';
 
 const DIAS_NUEVO = 7;
@@ -23,6 +24,7 @@ export default function InicioPage() {
   const { jovenes = [], isLoading, error, refetch } = useJovenes();
   const { cumpleanosHoy, proximos30 } = useCumpleanos();
   const { data: usuario } = useCurrentUser();
+  const { solicitudes } = useSolicitudes();
 
   if (error) return <ErrorCarga error={error} onRetry={() => refetch()} />;
   if (isLoading) {
@@ -56,6 +58,14 @@ export default function InicioPage() {
           <Link href="/dashboard/jovenes/nuevo"><UserPlus aria-hidden /> Registrar joven</Link>
         </Button>
       </section>
+
+      {!!solicitudes?.length && (
+        <Link href="/dashboard/por-confirmar" className="flex items-center gap-3 min-h-16 px-4 rounded-2xl bg-blue-50 border border-blue-300 text-blue-950 font-semibold">
+          <ClipboardCheck size={22} aria-hidden />
+          <span className="flex-1">{solicitudes.length} por confirmar</span>
+          <ChevronRight size={20} aria-hidden />
+        </Link>
+      )}
 
       <InvitacionNotificaciones />
 

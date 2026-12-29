@@ -40,6 +40,7 @@ export function reiniciar() {
     jovenes: [joven(ID.j1, 'Sin Grupo', null), joven(ID.j2, 'De Uno', ID.g1), joven(ID.j3, 'De Dos', ID.g2)],
     actividad_usuarios: [],
     push_suscripciones: [],
+    solicitudes: [],
     notificaciones_config: [{ clave: 'vapid_publica', valor: 'clave-publica-prueba' }, { clave: 'vapid_privada', valor: 'x' }, { clave: 'cron_secreto', valor: 'secreto-prueba' }],
     notificaciones_enviadas: [],
     push: [],
@@ -175,7 +176,7 @@ async function manejar(req, res, cuerpo) {
     const nuevas = (Array.isArray(cuerpo) ? cuerpo : [cuerpo]).map((f) => {
       const previa = (req.headers.prefer ?? '').includes('merge-duplicates') && db[tabla].find((x) => x[clave] === f[clave])
       if (previa) return Object.assign(previa, f)
-      const fila = { id: randomUUID(), ...(tabla === 'grupos' && { estado: 'activo' }), ...f }
+      const fila = { id: randomUUID(), ...(tabla === 'grupos' && { estado: 'activo' }), ...(tabla === 'solicitudes' && { estado: 'pendiente', creada: new Date().toISOString() }), ...f }
       db[tabla].push(fila)
       return fila
     })

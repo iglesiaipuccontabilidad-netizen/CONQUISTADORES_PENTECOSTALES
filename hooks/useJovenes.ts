@@ -38,10 +38,10 @@ export const useJovenes = () => {
     queryClient.invalidateQueries({ queryKey: ['grupos'] })
   }
 
-  // POST /api/joven/registro - Crear nuevo joven (registro público)
-  const createJovenPublic = useMutation({
+  // POST /api/jovenes - Registrar desde el panel
+  const crearJoven = useMutation({
     mutationFn: (data: DatosJoven & { consentimiento_datos_personales: boolean }) =>
-      apiClient.post<ApiResponse<Joven>>('/joven/registro', data),
+      apiClient.post<ApiResponse<Joven>>('/jovenes', data),
     onSuccess: refrescar,
   })
 
@@ -69,7 +69,7 @@ export const useJovenes = () => {
     },
   })
 
-  return { jovenes, isLoading, error, refetch, createJovenPublic, updateJoven, deleteJoven, agregarAGrupo }
+  return { jovenes, isLoading, error, refetch, crearJoven, updateJoven, deleteJoven, agregarAGrupo }
 }
 
 // GET /jovenes/sin-grupo - Solo id y nombre; el líder no ve el resto hasta agregarlos
