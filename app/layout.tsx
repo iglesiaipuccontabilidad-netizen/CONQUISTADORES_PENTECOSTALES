@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#00338D",
-  viewportFit: "cover",
+  // Sin viewportFit "cover": en la app de Android la barra de abajo quedaba fuera de la pantalla
 };
 
 export default function RootLayout({
