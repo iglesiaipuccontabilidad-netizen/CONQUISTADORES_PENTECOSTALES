@@ -267,3 +267,60 @@ describe('casos límite de líderes', () => {
     assert.match(r.body.error, /desactivada/)
   })
 })
+
+describe('notificaciones', () => {
+  const sub = (n) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: 'BKxk', auth: 'abc' } })
+  const activar = (quien, n) => api('POST', '/api/notificaciones', quien, sub(n))
+  const cron = (secreto) => api('POST', '/api/cron/notificaciones', secreto)
+
+  test('solo administradores y líderes pueden activarlas', async () => {
+    assert.equal((await api('GET', '/api/notificaciones', TOKEN.lid)).body.clave_publica, 'clave-publica-prueba')
+    assert.equal((await activar(TOKEN.lid, 'a')).status, 200)
+    assert.equal((await activar('malo', 'b')).status, 401)
+  })
+  test('rechaza direcciones que no son de un navegador', async () => {
+    const r = await api('POST', '/api/notificaciones', TOKEN.lid, { endpoint: 'https://atacante.example/x', keys: { p256dh: 'a', auth: 'b' } })
+    assert.equal(r.status, 400)
+  })
+  test('el mismo celular pasa a la persona que inició sesión', async () => {
+    await activar(TOKEN.lid, 'cel')
+    await activar(TOKEN.adm, 'cel')
+    const filas = (await estado()).push_suscripciones
+    assert.deepEqual(filas.map((f) => f.usuario_id), [ID.adm])
+  })
+  test('solo se desactiva la propia', async () => {
+    await activar(TOKEN.lid, 'cel')
+    await api('DELETE', '/api/notificaciones', TOKEN.adm, { endpoint: sub('cel').endpoint })
+    assert.equal((await estado()).push_suscripciones.length, 1)
+    await api('DELETE', '/api/notificaciones', TOKEN.lid, { endpoint: sub('cel').endpoint })
+    assert.equal((await estado()).push_suscripciones.length, 0)
+  })
+  test('el envío diario exige el secreto, llega a quien corresponde y no se repite', async () => {
+    const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date())
+    await fetch(`http://127.0.0.1:54329/rest/v1/jovenes?id=eq.${ID.j2}`, { method: 'PATCH', body: JSON.stringify({ fecha_nacimiento: `2008${hoy.slice(4)}` }) })
+    await activar(TOKEN.adm, 'adm'); await activar(TOKEN.lid, 'lid'); await activar(TOKEN.lid2, 'lid2'); await activar(TOKEN.baja.replace('tok', 'tok'), 'baja')
+    assert.equal((await cron('otro-secreto')).status, 401)
+    const r = await cron('secreto-prueba')
+    assert.equal(r.status, 200)
+    assert.equal(r.body.enviados, 2)
+    const enviados = await fetch('http://127.0.0.1:54329/__push').then((x) => x.json())
+    assert.deepEqual(enviados.map((e) => e.endpoint.split('/').pop()).sort(), ['adm', 'lid'])
+    assert.match(enviados[0].aviso.titulo, /De Uno/)
+    assert.equal((await cron('secreto-prueba')).body.enviados, 0)
+  })
+  test('una suscripción vencida se borra', async () => {
+    await activar(TOKEN.lid, 'vencida')
+    const r = await api('POST', '/api/notificaciones/prueba', TOKEN.lid)
+    assert.equal(r.status, 200)
+    assert.equal(r.body.enviados, 0)
+    assert.equal((await estado()).push_suscripciones.length, 0)
+  })
+  test('un registro nuevo avisa a los administradores', async () => {
+    await activar(TOKEN.adm, 'adm'); await activar(TOKEN.lid, 'lid')
+    await api('POST', '/api/joven/registro', 'x', { nombre_completo: 'Nueva Persona', fecha_nacimiento: '2005-01-01', celular: '3112223333', consentimiento_datos_personales: true })
+    await new Promise((r) => setTimeout(r, 800))
+    const enviados = await fetch('http://127.0.0.1:54329/__push').then((x) => x.json())
+    assert.deepEqual(enviados.map((e) => e.endpoint.split('/').pop()), ['adm'])
+    assert.match(enviados[0].aviso.cuerpo, /Nueva Persona/)
+  })
+})

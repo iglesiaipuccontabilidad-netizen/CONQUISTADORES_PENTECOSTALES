@@ -5,6 +5,7 @@ import { Cake, ChevronRight, MessageCircle, UserCheck, UserPlus } from 'lucide-r
 import { ErrorCarga } from '@/components/dashboard/estado-ui';
 import { ESTADOS } from '@/components/dashboard/estados';
 import Inicial from '@/components/dashboard/Inicial';
+import { InvitacionNotificaciones } from '@/components/dashboard/Notificaciones';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCumpleanos } from '@/hooks/useCumpleanos';
@@ -55,6 +56,8 @@ export default function InicioPage() {
           <Link href="/dashboard/jovenes/nuevo"><UserPlus aria-hidden /> Registrar joven</Link>
         </Button>
       </section>
+
+      <InvitacionNotificaciones />
 
       <div className="grid lg:grid-cols-2 gap-6 items-start">
         <section aria-labelledby="cumples" className="space-y-3">

@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { clienteServidor, esUuid, leerObjeto } from '@/lib/api-servidor'
+import { avisarAdministradores } from '@/lib/push'
 import { calcularEdad } from '@/utils/fechas'
 import { patronExacto, validarJoven } from '@/utils/validar-joven'
 
@@ -84,6 +85,13 @@ export async function POST(request: NextRequest) {
       created_at: ahora,
     })
     if (errorActividad) console.warn('No se guardó la actividad del registro:', errorActividad.message)
+
+    // El aviso se envía después de responder: quien se registra no espera
+    after(() => avisarAdministradores(supabase, {
+      titulo: '🙌 Nuevo registro',
+      cuerpo: `${nombre} se acaba de registrar.`,
+      url: `/dashboard/jovenes/${joven.id}`,
+    }).catch((e) => console.warn('No se avisó del registro:', e)))
 
     // Solo se devuelve el id: el endpoint es público y no debe reenviar datos personales
     return NextResponse.json({ status: 'success', joven: { id: joven.id }, message: 'Joven creado exitosamente.' })

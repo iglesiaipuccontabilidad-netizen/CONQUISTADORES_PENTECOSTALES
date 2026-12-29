@@ -10,7 +10,7 @@ export async function iniciarEntorno() {
   const mock = await iniciarMock()
   const app = spawn('node_modules/.bin/next', ['start', '-p', String(PUERTO_APP)], {
     stdio: 'ignore',
-    env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: MOCK, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon-prueba', SUPABASE_SERVICE_ROLE_KEY: 'servicio-prueba' },
+    env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: MOCK, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon-prueba', SUPABASE_SERVICE_ROLE_KEY: 'servicio-prueba', PUSH_SALIDA: `${MOCK}/__push` },
   })
   for (let i = 0; i < 100; i++) {
     if (await fetch(APP).then((r) => r.ok, () => false)) {

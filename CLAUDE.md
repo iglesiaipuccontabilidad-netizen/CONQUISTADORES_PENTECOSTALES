@@ -162,6 +162,12 @@ All tables have RLS (Row Level Security) policies enabled. See ARCHITECTURE.md f
 2. Call `exigirUsuario` first and check the role
 3. Return appropriate HTTP status codes (400 validation, 401 auth, 403 permissions)
 
+## Notifications
+- Web Push: `public/sw.js`, `lib/push.ts`, `lib/avisos.ts` (rules), `app/api/notificaciones/*`
+- Daily birthdays: pg_cron job `notificaciones-cumpleanos` (8:00 Colombia) calls `POST /api/cron/notificaciones`
+- VAPID keys and cron secret live in the server-only table `notificaciones_config`, not in env vars or the repo
+- New public registrations notify admins immediately
+
 ## Environment Setup
 
 Create `.env.local` (copy from `.env.local.example`):

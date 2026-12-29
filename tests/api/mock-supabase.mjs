@@ -39,6 +39,10 @@ export function reiniciar() {
     ],
     jovenes: [joven(ID.j1, 'Sin Grupo', null), joven(ID.j2, 'De Uno', ID.g1), joven(ID.j3, 'De Dos', ID.g2)],
     actividad_usuarios: [],
+    push_suscripciones: [],
+    notificaciones_config: [{ clave: 'vapid_publica', valor: 'clave-publica-prueba' }, { clave: 'vapid_privada', valor: 'x' }, { clave: 'cron_secreto', valor: 'secreto-prueba' }],
+    notificaciones_enviadas: [],
+    push: [],
     fallarEn: null,
   }
 }
@@ -90,6 +94,13 @@ async function manejar(req, res, cuerpo) {
   }
   if (req.method === 'OPTIONS') return enviar(204)
   if (ruta === '/__estado') return enviar(200, db)
+  // Salida de las notificaciones en las pruebas (PUSH_SALIDA)
+  if (ruta === '/__push') {
+    if (req.method === 'GET') return enviar(200, db.push)
+    if (cuerpo.endpoint.endsWith('vencida')) return enviar(410, {})
+    db.push.push(cuerpo)
+    return enviar(201, {})
+  }
   if (ruta === '/__reiniciar') { reiniciar(); return enviar(200, {}) }
   if (ruta === '/__fallar') { db.fallarEn = url.searchParams.get('en'); return enviar(200, {}) }
 
@@ -159,8 +170,10 @@ async function manejar(req, res, cuerpo) {
       const falta = obligatorias.find((c) => f[c] === undefined || f[c] === null)
       if (falta) return enviar(400, { code: '23502', message: `null value in column "${falta}"` })
     }
+    if (tabla === 'notificaciones_enviadas' && db[tabla].some((x) => x.fecha === cuerpo.fecha)) return enviar(409, { code: '23505', message: 'duplicate key' })
+    const clave = url.searchParams.get('on_conflict') ?? 'id'
     const nuevas = (Array.isArray(cuerpo) ? cuerpo : [cuerpo]).map((f) => {
-      const previa = (req.headers.prefer ?? '').includes('merge-duplicates') && db[tabla].find((x) => x.id === f.id)
+      const previa = (req.headers.prefer ?? '').includes('merge-duplicates') && db[tabla].find((x) => x[clave] === f[clave])
       if (previa) return Object.assign(previa, f)
       const fila = { id: randomUUID(), ...(tabla === 'grupos' && { estado: 'activo' }), ...f }
       db[tabla].push(fila)
@@ -177,6 +190,11 @@ async function manejar(req, res, cuerpo) {
     }
     filas.forEach((f) => Object.assign(f, cuerpo))
     return responder(filas)
+  }
+  if (req.method === 'DELETE') {
+    const fuera = filtrar(db[tabla], url.searchParams)
+    db[tabla] = db[tabla].filter((f) => !fuera.includes(f))
+    return responder(fuera)
   }
   enviar(405, {})
 }

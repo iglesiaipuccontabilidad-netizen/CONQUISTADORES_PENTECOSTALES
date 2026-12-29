@@ -2,6 +2,7 @@
 
 import { Copy, Download, LogOut, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { TarjetaNotificaciones } from '@/components/dashboard/Notificaciones';
 import NuevaContrasenaForm from '@/components/auth/NuevaContrasenaForm';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -48,6 +49,8 @@ export default function AjustesPage() {
           ))}
         </dl>
       </section>
+
+      <TarjetaNotificaciones className={tarjeta} />
 
       <section className={tarjeta} aria-labelledby="enlace">
         <h2 id="enlace" className="text-lg font-bold">Enlace de registro</h2>
