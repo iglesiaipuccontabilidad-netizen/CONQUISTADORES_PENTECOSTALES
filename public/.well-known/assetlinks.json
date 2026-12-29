@@ -4,7 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "org.conquistadorespentecostales.app",
-      "sha256_cert_fingerprints": ["79:9C:43:6B:61:B3:A4:3C:62:FB:F0:A9:56:C9:AD:74:22:71:95:4C:E7:49:F3:C0:6F:70:EF:31:39:11:9E:55"]
+      "sha256_cert_fingerprints": ["79:9C:43:6B:61:B3:A4:3C:62:FB:F0:A9:56:C9:AD:74:22:71:95:4C:E7:49:F3:C0:6F:70:EF:31:39:11:9E:55", "61:4F:3A:71:B0:FC:58:52:F6:8E:44:0B:0E:DE:CC:DD:60:70:2A:F6:D7:11:E0:A8:EC:9C:FA:C0:12:70:C4:A4"]
     }
   }
 ]
