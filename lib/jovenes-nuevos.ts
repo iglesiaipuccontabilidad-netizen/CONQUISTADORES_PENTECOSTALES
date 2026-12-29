@@ -1,6 +1,15 @@
-import { patronExacto } from '@/utils/validar-joven'
 import { calcularEdad } from '@/utils/fechas'
-import type { ClienteServidor } from './api-servidor'
+import { traerTodo, type ClienteServidor } from './api-servidor'
+import { nombreComparable, type Persona } from './coincidencias'
+
+/** Jóvenes activos con lo necesario para reconocer a una persona. */
+export async function listarRegistrados(supabase: ClienteServidor) {
+  const { data, error } = await traerTodo<Persona>((desde, hasta) =>
+    supabase.from('jovenes').select('id, nombre_completo, fecha_nacimiento, celular').eq('estado', 'activo').order('id').range(desde, hasta)
+  )
+  if (error) throw error
+  return data
+}
 
 /** Motivo por el que no se puede crear (nombre o celular repetidos), o null. */
 export async function motivoRepetido(
@@ -9,10 +18,9 @@ export async function motivoRepetido(
   { permitirCelular = false } = {}
 ): Promise<string | null> {
   const nombre = campos.nombre_completo as string
-  const mismoNombre = await supabase
-    .from('jovenes').select('id').ilike('nombre_completo', patronExacto(nombre)).eq('estado', 'activo').limit(1)
-  if (mismoNombre.error) throw mismoNombre.error
-  if (mismoNombre.data.length) {
+  // Se compara sin tildes ni mayúsculas: "Maria" y "María" son la misma persona
+  const registrados = await listarRegistrados(supabase)
+  if (registrados.some((j) => nombreComparable(j.nombre_completo) === nombreComparable(nombre))) {
     return `Ya existe un joven registrado con el nombre "${nombre}". Si es otra persona, agrega su segundo nombre o apellido.`
   }
   if (permitirCelular) return null

@@ -165,6 +165,7 @@ All tables have RLS (Row Level Security) policies enabled. See ARCHITECTURE.md f
 
 ## Public submissions
 - `/registro` never writes to `jovenes`: it creates a row in `solicitudes` that an admin approves in `/dashboard/por-confirmar`
+- `lib/coincidencias.ts` recognizes a person who writes their name differently; the admin can override who a submission belongs to
 - Admins and leaders register directly through `POST /api/jovenes`
 
 ## Notifications

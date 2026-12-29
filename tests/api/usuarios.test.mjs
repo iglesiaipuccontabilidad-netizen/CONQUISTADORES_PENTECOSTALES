@@ -425,3 +425,47 @@ test('si un líder registra a alguien, se avisa a los administradores', async ()
   assert.equal(enviados.length, 1)
   assert.match(enviados[0].aviso.cuerpo, /Del Lider/)
 })
+
+describe('nombre escrito distinto', () => {
+  const enviar = (extra) => api('POST', '/api/joven/registro', 'x', { fecha_nacimiento: '2005-01-01', celular: '3119990000', consentimiento_datos_personales: true, ...extra })
+  const lista = async () => (await api('GET', '/api/solicitudes', TOKEN.adm)).body.data
+  const resolver = (id, cuerpo) => api('POST', `/api/solicitudes/${id}`, TOKEN.adm, { accion: 'aprobar', ...cuerpo })
+
+  const renombrar = () => fetch(`http://127.0.0.1:54329/rest/v1/jovenes?id=eq.${ID.j2}`, { method: 'PATCH', body: JSON.stringify({ nombre_completo: 'Carlos Andrés Mora' }) })
+
+  test('lo reconoce por nombre incompleto y misma fecha', async () => {
+    await renombrar()
+    await enviar({ nombre_completo: 'carlos mora' })
+    const [s] = await lista()
+    assert.equal(s.tipo, 'actualizacion')
+    assert.equal(s.joven_id, ID.j2)
+  })
+  test('el admin puede elegir quién es y conservar el nombre guardado', async () => {
+    await enviar({ nombre_completo: 'Apodo Raro', fecha_nacimiento: '2004-04-04' })
+    const [s] = await lista()
+    assert.equal(s.tipo, 'registro')
+    assert.equal((await resolver(s.id, { joven_id: ID.j3, conservar_nombre: true })).status, 200)
+    const joven = await fila('jovenes', ID.j3)
+    assert.equal(joven.nombre_completo, 'De Dos')
+    assert.equal(joven.celular, '3119990000')
+    assert.ok(!(await estado()).jovenes.some((j) => j.nombre_completo === 'Apodo Raro'))
+  })
+  test('el admin puede decir que es otra persona', async () => {
+    await renombrar()
+    await enviar({ nombre_completo: 'Carlos Mora' })
+    const [s] = await lista()
+    assert.equal(s.joven_id, ID.j2)
+    assert.equal((await resolver(s.id, { joven_id: null })).status, 200)
+    assert.equal((await fila('jovenes', ID.j2)).celular, '3000000000')
+    assert.ok((await estado()).jovenes.some((j) => j.nombre_completo === 'Carlos Mora'))
+  })
+  test('trae sugerencias para elegir', async () => {
+    await enviar({ nombre_completo: 'Grupo Sin', fecha_nacimiento: '2004-04-04' })
+    const [s] = await lista()
+    assert.ok(s.parecidos.some((p) => p.id === ID.j1))
+  })
+  test('el panel no deja crear el mismo nombre sin tildes', async () => {
+    const r = await api('POST', '/api/jovenes', TOKEN.adm, { nombre_completo: 'dé  únó', fecha_nacimiento: '2005-01-01', celular: '3117770000', consentimiento_datos_personales: true })
+    assert.equal(r.status, 400)
+  })
+})

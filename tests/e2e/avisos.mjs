@@ -37,10 +37,20 @@ try {
   await page.getByRole('button', { name: 'Entrar' }).click()
   await page.waitForURL(/dashboard/)
 
-  // Desde Inicio se ofrece activarlas
+  // Al abrir, la app pide activarlas
+  const ventana = page.getByRole('dialog', { name: 'Activa las notificaciones' })
+  await ventana.waitFor()
+  if (capturas) await page.screenshot({ path: `${capturas}/avisos-pedir.png` })
+  await ventana.getByRole('button', { name: 'Más tarde' }).click()
   await page.getByText('Recibe los cumpleaños en este celular').waitFor()
-  if (capturas) await page.screenshot({ path: `${capturas}/avisos-inicio.png` })
-  await page.getByRole('button', { name: 'Activar' }).click()
+  // El mismo día no vuelve a salir la ventana; al siguiente sí
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.getByText('Recibe los cumpleaños en este celular').waitFor()
+  assert.equal(await ventana.count(), 0)
+  await page.evaluate(() => localStorage.setItem('avisos-recordar', '2000-01-01'))
+  await page.reload({ waitUntil: 'networkidle' })
+  await ventana.getByRole('button', { name: 'Activar' }).click()
+  await ventana.waitFor({ state: 'hidden' })
   await page.getByText('Recibe los cumpleaños en este celular').waitFor({ state: 'hidden' })
   assert.equal((await estado()).push_suscripciones.length, 1)
 
@@ -59,6 +69,17 @@ try {
   await page.getByRole('main').getByRole('button', { name: 'Cerrar sesión' }).click()
   await page.waitForURL((u) => !u.pathname.startsWith("/dashboard"))
   assert.equal((await estado()).push_suscripciones.length, 0)
+
+  // Si las bloqueó, Inicio explica cómo volver a permitirlas
+  const bloqueado = await browser.newContext({ viewport: { width: 360, height: 780 } })
+  await bloqueado.addInitScript(() => Object.defineProperty(Notification, 'permission', { get: () => 'denied' }))
+  const otra = await bloqueado.newPage()
+  otra.setDefaultTimeout(8000)
+  await otra.goto(`${APP}/login`, { waitUntil: 'networkidle' })
+  await otra.locator('input[type=email]').fill('adm@x.co')
+  await otra.locator('input[type=password]').fill('Clave-segura-1')
+  await otra.getByRole('button', { name: 'Entrar' }).click()
+  await otra.getByText('Las notificaciones están bloqueadas').waitFor()
 
   assert.deepEqual(errores, [])
   console.log('AVISOS OK')

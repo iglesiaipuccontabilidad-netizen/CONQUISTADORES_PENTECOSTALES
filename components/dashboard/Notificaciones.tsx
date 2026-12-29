@@ -5,12 +5,13 @@ import { Bell } from 'lucide-react';
 import { toast } from 'sonner';
 import CompartirRegistro from '@/components/dashboard/CompartirRegistro';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useNotificaciones } from '@/hooks/useNotificaciones';
+import { fechaISO } from '@/utils/fechas';
 
 const boton = 'h-12 px-5 rounded-xl text-base font-semibold';
 const azul = `${boton} bg-blue-600 hover:bg-blue-700`;
-const DESCARTADO = 'avisos-descartado';
 const SIN_ACTIVAR = 'No se pudieron activar. Permite las notificaciones cuando el celular pregunte.';
 
 function useAvisos() {
@@ -19,19 +20,49 @@ function useAvisos() {
   return { recibe, ...useNotificaciones(recibe) };
 }
 
-/** Invitación en Inicio. Desaparece al activarlas o al decir "Ahora no". */
+/** Fecha en que se dijo "Más tarde": al día siguiente se vuelve a preguntar. */
+const RECORDAR = 'avisos-recordar';
+const leer = () => (typeof window === 'undefined' ? '' : (localStorage.getItem(RECORDAR) ?? ''));
+
+/** En Inicio: la app pide las notificaciones hasta que queden activadas. */
 export function InvitacionNotificaciones() {
   const { recibe, estado, activar } = useAvisos();
-  const [descartado, setDescartado] = useState(() => typeof window !== 'undefined' && localStorage.getItem(DESCARTADO) === '1');
-  if (!recibe || estado !== 'apagadas' || descartado) return null;
+  const [pospuesto, setPospuesto] = useState(() => leer() === fechaISO());
+  if (!recibe || estado === 'activas' || estado === 'cargando') return null;
+
+  const pedir = () => activar.mutate(undefined, { onError: () => toast.error(SIN_ACTIVAR) });
+  const despues = () => { localStorage.setItem(RECORDAR, fechaISO()); setPospuesto(true); };
+  const aviso = 'flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-4 text-amber-950';
+
+  if (estado === 'bloqueadas') {
+    return (
+      <p className={aviso}><Bell size={22} className="shrink-0" aria-hidden /><span><strong>Las notificaciones están bloqueadas.</strong> En el celular, entra a los ajustes de esta app (o del navegador), permite las notificaciones y vuelve a abrirla.</span></p>
+    );
+  }
+  if (estado === 'no-disponible') {
+    return (
+      <p className={aviso}><Bell size={22} className="shrink-0" aria-hidden /><span><strong>Para recibir avisos, instala la app.</strong> En iPhone: ábrela en Safari, toca Compartir y elige “Agregar a inicio”.</span></p>
+    );
+  }
   return (
-    <section className="flex flex-col sm:flex-row sm:items-center gap-3 bg-blue-50 border border-blue-200 rounded-2xl p-4">
-      <p className="flex-1 flex items-start gap-3 font-semibold text-blue-950"><Bell size={22} className="shrink-0 text-blue-700" aria-hidden />Recibe los cumpleaños en este celular</p>
-      <div className="flex gap-2">
-        <Button onClick={() => activar.mutate(undefined, { onError: () => toast.error(SIN_ACTIVAR) })} disabled={activar.isPending} className={azul}>Activar</Button>
-        <Button variant="outline" onClick={() => { localStorage.setItem(DESCARTADO, '1'); setDescartado(true); }} className={`${boton} bg-white`}>Ahora no</Button>
-      </div>
-    </section>
+    <>
+      <section className="flex flex-col sm:flex-row sm:items-center gap-3 bg-blue-50 border border-blue-200 rounded-2xl p-4">
+        <p className="flex-1 flex items-start gap-3 font-semibold text-blue-950"><Bell size={22} className="shrink-0 text-blue-700" aria-hidden />Recibe los cumpleaños en este celular</p>
+        <Button onClick={pedir} disabled={activar.isPending} className={azul}>Activar</Button>
+      </section>
+      <Dialog open={!pospuesto} onOpenChange={(abierto) => !abierto && despues()}>
+        <DialogContent className="rounded-2xl" showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle className="text-xl">Activa las notificaciones</DialogTitle>
+            <DialogDescription className="text-base text-slate-600">Te avisaremos de los cumpleaños y de los datos por confirmar. Cuando el celular pregunte, toca “Permitir”.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <Button onClick={() => { despues(); pedir(); }} disabled={activar.isPending} className={azul}><Bell aria-hidden /> Activar</Button>
+            <Button variant="outline" onClick={despues} className={boton}>Más tarde</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

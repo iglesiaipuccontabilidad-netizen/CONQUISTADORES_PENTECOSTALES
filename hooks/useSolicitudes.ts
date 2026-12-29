@@ -20,6 +20,8 @@ export interface Solicitud {
   tipo: 'registro' | 'actualizacion'
   creada: string
   nombre_completo: string
+  joven_id: string | null
+  parecidos: { id: string; nombre_completo: string }[]
   datos: DatosEnviados
   actual: (DatosEnviados & { id: string }) | null
   mismo_celular: string | null
@@ -41,7 +43,8 @@ export const useSolicitudes = () => {
   })
 
   const resolver = useMutation({
-    mutationFn: ({ id, accion }: { id: string; accion: 'aprobar' | 'rechazar' }) => apiClient.post(`/solicitudes/${id}`, { accion }),
+    mutationFn: ({ id, ...cuerpo }: { id: string; accion: 'aprobar' | 'rechazar'; joven_id?: string | null; conservar_nombre?: boolean }) =>
+      apiClient.post(`/solicitudes/${id}`, cuerpo),
     // También si falla: otro administrador pudo revisarlo antes
     onSettled: () => {
       for (const clave of ['solicitudes', 'jovenes', 'grupos']) queryClient.invalidateQueries({ queryKey: [clave] })
