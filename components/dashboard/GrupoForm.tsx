@@ -6,18 +6,17 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import SelectorLider, { camposLider, valorLider } from '@/components/dashboard/SelectorLider';
 import type { DatosGrupo } from '@/hooks/useGrupos';
-import { useLideres } from '@/hooks/useLideres';
 import { useUnaVez } from '@/hooks/useUnaVez';
 import { mensajeDeError } from '@/utils/errores';
 import type { Grupo } from '@/types/index';
 
-const schema = (pideLider: boolean) => z.object({
+const schema = z.object({
   nombre: z.string().trim().min(3, 'Escribe al menos 3 letras').max(100, 'El nombre es demasiado largo'),
   descripcion: z.string().trim().max(500, 'La descripción es demasiado larga'),
-  lider_id: z.string().refine((v) => !pideLider || !!v, 'Elige quién lidera el grupo'),
+  lider: z.string(),
 });
 
 const etiqueta = 'text-sm font-semibold text-slate-800';
@@ -30,18 +29,17 @@ export default function GrupoForm({ grupo, esAdmin, textoGuardar, onGuardar, onC
   onGuardar: (datos: DatosGrupo) => Promise<void>;
   onCancelar: () => void;
 }) {
-  const { data: lideres, isError } = useLideres(esAdmin);
-  const form = useForm<z.infer<ReturnType<typeof schema>>>({
-    resolver: zodResolver(schema(esAdmin)),
+  const form = useForm<z.infer<typeof schema>>({
+    resolver: zodResolver(schema),
     mode: 'onTouched',
-    defaultValues: { nombre: grupo?.nombre ?? '', descripcion: grupo?.descripcion ?? '', lider_id: grupo?.lider_id ?? '' },
+    defaultValues: { nombre: grupo?.nombre ?? '', descripcion: grupo?.descripcion ?? '', lider: valorLider(grupo) },
   });
   const { isSubmitting, errors } = form.formState;
 
   const unaVez = useUnaVez();
-  const enviar = form.handleSubmit(({ lider_id, ...datos }) => unaVez(async () => {
+  const enviar = form.handleSubmit(({ lider, ...datos }) => unaVez(async () => {
     try {
-      await onGuardar(esAdmin ? { ...datos, lider_id } : datos);
+      await onGuardar(esAdmin ? { ...datos, ...camposLider(lider) } : datos);
     } catch (error) {
       form.setError('root', { message: mensajeDeError(error, 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.') });
     }
@@ -59,16 +57,10 @@ export default function GrupoForm({ grupo, esAdmin, textoGuardar, onGuardar, onC
             </FormItem>
           )} />
           {esAdmin && (
-            <FormField control={form.control} name="lider_id" render={({ field }) => (
+            <FormField control={form.control} name="lider" render={({ field }) => (
               <FormItem>
                 <FormLabel className={etiqueta}>Líder</FormLabel>
-                <Select value={field.value} onValueChange={field.onChange} disabled={!lideres}>
-                  <FormControl><SelectTrigger className="w-full h-12! rounded-xl text-base"><SelectValue placeholder="Elige un líder" /></SelectTrigger></FormControl>
-                  <SelectContent className="max-h-72">
-                    {(lideres ?? []).map((l) => <SelectItem key={l.id} value={l.id} className="min-h-11 text-base">{l.nombre_completo || l.email}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                {isError && <FormDescription>No se pudo cargar la lista de líderes. Recarga la página.</FormDescription>}
+                <SelectorLider value={field.value} onChange={field.onChange} />
                 <FormMessage />
               </FormItem>
             )} />

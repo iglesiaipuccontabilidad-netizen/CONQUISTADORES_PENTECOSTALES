@@ -45,7 +45,10 @@ export default function GrupoPage() {
       <section className="bg-white border border-slate-200 rounded-2xl p-5 md:p-6">
         <h1 className="text-xl md:text-2xl font-bold leading-snug text-balance wrap-anywhere">{grupo.nombre}</h1>
         {grupo.descripcion && <p className="mt-1 text-slate-600 max-w-prose">{grupo.descripcion}</p>}
-        <p className="mt-3 inline-flex items-center gap-2 text-slate-700"><UserCheck size={18} className="text-blue-600" aria-hidden /> {grupo.lider?.nombre_completo ? `Lidera ${grupo.lider.nombre_completo}` : 'Sin líder'}</p>
+        <p className="mt-3 inline-flex items-center gap-2 text-slate-700"><UserCheck size={18} className="text-blue-600" aria-hidden /> {grupo.lider?.nombre_completo ? `Lidera ${grupo.lider.nombre_completo}` : 'Sin líder'}{grupo.lider?.sin_acceso && <span className="text-slate-500">(sin acceso a la app)</span>}</p>
+        {esAdmin && grupo.lider?.sin_acceso && (
+          <p><Link href={`/dashboard/usuarios?joven=${grupo.lider.id}`} className="inline-flex items-center min-h-11 font-semibold text-blue-800 underline">Dar acceso a la app</Link></p>
+        )}
         <div className="mt-5 flex flex-wrap gap-3">
           <Button asChild variant="outline" className={boton}><Link href={`/dashboard/grupos/${id}/editar`}><Pencil aria-hidden /> Editar</Link></Button>
           {esAdmin && (

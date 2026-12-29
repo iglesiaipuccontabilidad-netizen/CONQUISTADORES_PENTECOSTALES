@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { LogOut, UserPlus } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { useAuth } from '@/hooks/useAuth';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useLogout } from '@/hooks/useLogout';
 import { cn } from '@/lib/utils';
 import { isActive, navItems, NUEVO_JOVEN } from './nav-items';
@@ -15,6 +16,8 @@ export default function Sidebar() {
   const { session } = useAuth();
   const logout = useLogout();
   const email = session?.user?.email;
+  const { data: usuario } = useCurrentUser();
+  const secciones = navItems.filter((item) => !item.soloAdmin || usuario?.rol === 'admin');
 
   const itemBase =
     'flex flex-col xl:flex-row items-center gap-1 xl:gap-3.5 px-1 xl:px-4 py-2 xl:py-3 min-h-14 xl:min-h-12 justify-center xl:justify-start rounded-xl text-xs xl:text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-blue-400';
@@ -41,7 +44,7 @@ export default function Sidebar() {
           <UserPlus size={20} aria-hidden />
           Registrar
         </Link>
-        {navItems.map(({ href, label, icon: Icon }) => {
+        {secciones.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
             <Link

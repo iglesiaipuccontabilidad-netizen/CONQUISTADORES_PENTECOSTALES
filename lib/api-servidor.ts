@@ -41,12 +41,17 @@ export async function leerObjeto(request: NextRequest): Promise<Record<string, u
   return cuerpo && typeof cuerpo === 'object' && !Array.isArray(cuerpo) ? (cuerpo as Record<string, unknown>) : null
 }
 
+export type UsuarioSesion = { id: string; rol: Rol; es_superadmin: boolean; email: string; debeCambiarContrasena: boolean }
+
 type Acceso =
   | { respuesta: NextResponse }
-  | { respuesta: null; token: string; usuario: { id: string; rol: Rol }; supabase: ClienteServidor }
+  | { respuesta: null; token: string; usuario: UsuarioSesion; supabase: ClienteServidor }
 
-/** Exige una sesión válida y una cuenta que no esté desactivada. Sin fila en `users`, no tiene permisos de gestión. */
-export async function exigirUsuario(request: NextRequest): Promise<Acceso> {
+/**
+ * Exige una sesión válida, una cuenta que no esté desactivada y que no tenga pendiente
+ * cambiar la contraseña temporal. Sin fila en `users`, no tiene permisos de gestión.
+ */
+export async function exigirUsuario(request: NextRequest, { permitirTemporal = false } = {}): Promise<Acceso> {
   const cabecera = request.headers.get('authorization')
   if (!cabecera?.startsWith('Bearer ')) return { respuesta: responderError('Token de autorización requerido', 401) }
 
@@ -55,12 +60,23 @@ export async function exigirUsuario(request: NextRequest): Promise<Acceso> {
   if (errorToken || !user) return { respuesta: responderError('Token inválido', 401) }
 
   const supabase = clienteServidor()
-  const { data, error } = await supabase.from('users').select('id, rol, estado').eq('id', user.id).maybeSingle()
+  const { data, error } = await supabase.from('users').select('id, rol, estado, es_superadmin').eq('id', user.id).maybeSingle()
   if (error) return { respuesta: errorInterno('la verificación del usuario', error) }
   if (data?.estado && data.estado !== 'activo') {
     return { respuesta: responderError('Tu cuenta está desactivada. Comunícate con un administrador.', 403) }
   }
-  return { respuesta: null, token, usuario: { id: user.id, rol: data?.rol ?? 'usuario' }, supabase }
+  const debeCambiarContrasena = user.app_metadata?.debe_cambiar_contrasena === true
+  if (debeCambiarContrasena && !permitirTemporal) {
+    return { respuesta: responderError('Cambia tu contraseña temporal antes de continuar', 403) }
+  }
+  const usuario = {
+    id: user.id,
+    rol: (data?.rol ?? 'usuario') as Rol,
+    es_superadmin: data?.es_superadmin === true,
+    email: user.email ?? '',
+    debeCambiarContrasena,
+  }
+  return { respuesta: null, token, usuario, supabase }
 }
 
 /** Supabase entrega máximo 1000 filas por consulta: pide todas las páginas. */

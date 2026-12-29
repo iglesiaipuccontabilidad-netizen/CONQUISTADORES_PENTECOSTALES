@@ -59,7 +59,27 @@ export const useJovenes = () => {
     onSuccess: refrescar,
   })
 
-  return { jovenes, isLoading, error, refetch, createJovenPublic, updateJoven, deleteJoven }
+  // POST /grupos/:id/jovenes - Agregar varios a un grupo
+  const agregarAGrupo = useMutation({
+    mutationFn: async ({ grupoId, ids }: { grupoId: string; ids: string[] }) =>
+      (await apiClient.post<{ agregados: string[]; rechazados: string[] }>(`/grupos/${grupoId}/jovenes`, { joven_ids: ids })).data,
+    onSettled: () => {
+      refrescar()
+      queryClient.invalidateQueries({ queryKey: ['sin-grupo'] })
+    },
+  })
+
+  return { jovenes, isLoading, error, refetch, createJovenPublic, updateJoven, deleteJoven, agregarAGrupo }
+}
+
+// GET /jovenes/sin-grupo - Solo id y nombre; el líder no ve el resto hasta agregarlos
+export const useSinGrupo = (habilitado: boolean) => {
+  const { session, loading } = useAuth()
+  return useQuery<{ id: string; nombre_completo: string }[]>({
+    queryKey: ['sin-grupo'],
+    queryFn: async () => (await apiClient.get<{ data: { id: string; nombre_completo: string }[] }>('/jovenes/sin-grupo')).data.data,
+    enabled: habilitado && !!session && !loading,
+  })
 }
 
 // GET /jovenes/:id - Detalle de un joven

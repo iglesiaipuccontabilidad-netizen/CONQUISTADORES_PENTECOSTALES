@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
     // Obtener información del usuario desde la tabla users
     const { data: currentUser, error } = await userClient
       .from('users')
-      .select('id, email, nombre_completo, telefono, rol, estado, ultima_sesion, created_at, updated_at')
+      .select('id, email, nombre_completo, telefono, rol, es_superadmin, estado, ultima_sesion, created_at, updated_at')
       .eq('id', userId)
       .single()
 
@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
       console.log('✅ User found:', currentUser.id)
       return NextResponse.json({
         success: true,
-        data: currentUser,
+        data: { ...currentUser, debe_cambiar_contrasena: user.app_metadata?.debe_cambiar_contrasena === true },
       }, {
         headers: {
           'Access-Control-Allow-Origin': '*',
@@ -111,7 +111,7 @@ export async function GET(request: NextRequest) {
           rol: 'usuario',
           estado: 'activo',
         })
-        .select('id, email, nombre_completo, telefono, rol, estado, ultima_sesion, created_at, updated_at')
+        .select('id, email, nombre_completo, telefono, rol, es_superadmin, estado, ultima_sesion, created_at, updated_at')
         .single()
 
       if (createError || !newUser) {
@@ -125,7 +125,7 @@ export async function GET(request: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        data: newUser,
+        data: { ...newUser, debe_cambiar_contrasena: user.app_metadata?.debe_cambiar_contrasena === true },
       }, {
         headers: {
           'Access-Control-Allow-Origin': '*',
