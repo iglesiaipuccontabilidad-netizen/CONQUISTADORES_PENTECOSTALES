@@ -16,16 +16,18 @@ const para = (lista, id) => lista.find((a) => a.usuarioId === id)
 test('el administrador recibe todos; cada líder solo los de su grupo', () => {
   const a = avisosDelDia({ jovenes, grupos, usuarios, hoy })
   assert.deepEqual(a.map((x) => x.usuarioId).sort(), ['A', 'L1', 'L2'])
-  assert.equal(para(a, 'A').titulo, '🎂 Hoy cumple años Ana Ruiz')
-  assert.match(para(a, 'A').cuerpo, /Cumple 18/)
+  // El título es corto para que el celular no lo corte; el nombre va en el texto
+  assert.equal(para(a, 'A').titulo, '🎂 Cumpleaños de hoy')
+  assert.match(para(a, 'A').cuerpo, /^Ana Ruiz cumple 18/)
   assert.match(para(a, 'A').cuerpo, /Mañana: Luis Gómez/)
-  assert.equal(para(a, 'L1').titulo, '🎂 Hoy cumple años Ana Ruiz')
-  assert.equal(para(a, 'L2').titulo, '🎂 Mañana cumple años Luis Gómez')
+  assert.equal(para(a, 'L1').titulo, '🎂 Cumpleaños de hoy')
+  assert.equal(para(a, 'L2').titulo, '🎂 Cumpleaños de mañana')
+  assert.match(para(a, 'L2').cuerpo, /^Luis Gómez cumple/)
   assert.equal(para(a, 'A').url, '/dashboard/cumpleanos')
 })
 test('varios el mismo día se resumen', () => {
   const a = avisosDelDia({ jovenes: [...jovenes, j('4', 'Pedro Paz', '2009-12-29')], grupos, usuarios, hoy })
-  assert.equal(para(a, 'A').titulo, '🎂 Hoy cumplen años 2 jóvenes')
+  assert.equal(para(a, 'A').titulo, '🎂 Cumpleaños de hoy (2)')
   assert.match(para(a, 'A').cuerpo, /Ana Ruiz, Pedro Paz/)
 })
 test('sin cumpleaños no se molesta a nadie', () => {

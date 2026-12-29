@@ -305,7 +305,7 @@ describe('notificaciones', () => {
     assert.equal(r.body.enviados, 2)
     const enviados = await fetch('http://127.0.0.1:54329/__push').then((x) => x.json())
     assert.deepEqual(enviados.map((e) => e.endpoint.split('/').pop()).sort(), ['adm', 'lid'])
-    assert.match(enviados[0].aviso.titulo, /De Uno/)
+    assert.match(enviados[0].aviso.cuerpo, /De Uno/)
     assert.equal((await cron('secreto-prueba')).body.enviados, 0)
   })
   test('una suscripción vencida se borra', async () => {
