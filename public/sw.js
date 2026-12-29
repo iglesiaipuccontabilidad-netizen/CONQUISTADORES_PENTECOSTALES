@@ -1,6 +1,6 @@
 // Muestra una página propia cuando no hay internet.
 // No guarda datos de los jóvenes en el dispositivo.
-const CACHE = 'conquistadores-v3';
+const CACHE = 'conquistadores-v4';
 const SIN_CONEXION = '/sin-conexion.html';
 
 self.addEventListener('install', (event) => {
@@ -33,7 +33,12 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(aviso.titulo || 'Conquistadores', {
     body: aviso.cuerpo || '',
     icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    // Android pinta esta imagen de un solo color: es la silueta del escudo
+    badge: '/badge.png',
+    lang: 'es',
+    // Un aviso nuevo del mismo tipo reemplaza al anterior, y vuelve a sonar
+    tag: aviso.url || '/dashboard',
+    renotify: true,
     data: { url: aviso.url || '/dashboard' },
   }));
 });

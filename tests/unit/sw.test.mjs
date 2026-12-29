@@ -27,6 +27,10 @@ test('muestra el aviso que llega', async () => {
   assert.equal(sw.mostradas[0].titulo, 'T')
   assert.equal(sw.mostradas[0].body, 'C')
   assert.equal(sw.mostradas[0].data.url, '/dashboard/cumpleanos')
+  // El icono pequeño debe ser la silueta, y los avisos del mismo tipo no se apilan
+  assert.equal(sw.mostradas[0].badge, '/badge.png')
+  assert.equal(sw.mostradas[0].tag, '/dashboard/cumpleanos')
+  assert.equal(sw.mostradas[0].renotify, true)
 })
 test('al tocarlo abre la app, y nunca otro sitio', async () => {
   for (const [url, esperada] of [['/dashboard/cumpleanos', 'https://app.test/dashboard/cumpleanos'], ['https://malo.test/x', 'https://app.test/dashboard']]) {

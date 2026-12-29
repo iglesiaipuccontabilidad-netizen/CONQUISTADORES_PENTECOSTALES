@@ -50,12 +50,13 @@ export function avisosDelDia({ jovenes, grupos, usuarios, hoy }: {
     const deManana = enDias(1)
     if (!deHoy.length && !deManana.length) return []
 
-    const [principales, cuando] = deHoy.length ? [deHoy, 'Hoy'] : [deManana, 'Mañana']
-    const titulo = principales.length === 1
-      ? `🎂 ${cuando} cumple años ${principales[0].nombre_completo}`
-      : `🎂 ${cuando} cumplen años ${principales.length} jóvenes`
+    const [principales, cuando] = deHoy.length ? [deHoy, 'hoy'] : [deManana, 'mañana']
+    // Título corto para que el celular no lo corte; los nombres van en el texto
+    const titulo = `🎂 Cumpleaños de ${cuando}${principales.length > 1 ? ` (${principales.length})` : ''}`
     const lineas = [
-      principales.length === 1 ? `Cumple ${proximoCumpleanos(principales[0].fecha_nacimiento, hoy)!.cumple}. Toca para felicitar.` : `${nombres(principales)}. Toca para felicitar.`,
+      principales.length === 1
+        ? `${principales[0].nombre_completo} cumple ${proximoCumpleanos(principales[0].fecha_nacimiento, hoy)!.cumple}. Toca para felicitar.`
+        : `${nombres(principales)}. Toca para felicitar.`,
       ...(deHoy.length && deManana.length ? [`Mañana: ${nombres(deManana)}.`] : []),
     ]
     return [{ usuarioId: usuario.id, titulo, cuerpo: lineas.join(' '), url: '/dashboard/cumpleanos' }]
