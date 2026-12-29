@@ -17,7 +17,7 @@ import { ESTADOS, EstadosBadges, type EstadoKey } from '@/components/dashboard/e
 import EliminarJovenDialog from '@/components/dashboard/EliminarJovenDialog';
 import { cn } from '@/lib/utils';
 import { calcularEdad, MESES, partesFecha } from '@/utils/fechas';
-import { normalizar } from '@/utils/texto';
+import { coincideNombre, normalizar } from '@/utils/texto';
 import { enlaceWhatsApp, formatearCelular } from '@/utils/whatsapp';
 import type { Joven } from '@/types/index';
 
@@ -57,7 +57,7 @@ export default function JovenesPage() {
 
     return (jovenes ?? [])
       .filter((j) => {
-        if (texto && !normalizar(j.nombre_completo).includes(texto)
+        if (texto && !coincideNombre(j.nombre_completo, texto)
           && !(digitos.length >= 3 && j.celular?.replace(/\D/g, '').includes(digitos))) return false;
         if (filtros.edad !== 'todos') {
           const edad = calcularEdad(j.fecha_nacimiento);
@@ -140,7 +140,7 @@ export default function JovenesPage() {
             <Input
               type="search"
               aria-label="Buscar por nombre o celular"
-              placeholder="Buscar por nombre o celular"
+              placeholder="Nombre o celular"
               value={busqueda}
               onChange={(e) => { setBusqueda(e.target.value); setPagina(1); }}
               className="h-12 pl-11 rounded-xl text-base md:text-base bg-slate-50"

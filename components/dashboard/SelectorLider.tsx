@@ -1,10 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { Input } from '@/components/ui/input';
+import BuscadorPersona from '@/components/dashboard/BuscadorPersona';
 import { useJovenes } from '@/hooks/useJovenes';
 import { useLideres } from '@/hooks/useLideres';
-import { normalizar } from '@/utils/texto';
 
 /** Valor del selector: '' (sin líder), 'u:<cuenta>' o 'j:<joven sin cuenta>'. */
 export const valorLider = (grupo?: { lider_id?: string | null; lider_joven_id?: string | null }) =>
@@ -16,33 +14,24 @@ export const camposLider = (valor: string) => ({
 });
 
 /** Cualquier persona puede liderar: una cuenta de la app o un joven registrado. */
-export default function SelectorLider({ id, value, onChange }: { id?: string; value: string; onChange: (valor: string) => void }) {
+export default function SelectorLider({ value, onChange, onPendiente }: {
+  value: string;
+  onChange: (valor: string) => void;
+  onPendiente: (pendiente: boolean) => void;
+}) {
   const { data: cuentas, isError } = useLideres();
   const { jovenes, isLoading, error } = useJovenes();
-  const [busqueda, setBusqueda] = useState('');
 
-  const texto = normalizar(busqueda.trim());
-  const coincide = (nombre: string, valor: string) => valor === value || normalizar(nombre).includes(texto);
   const conCuenta = new Set((cuentas ?? []).map((c) => c.joven_id));
-  const opcionesCuenta = (cuentas ?? []).filter((c) => coincide(c.nombre_completo || c.email, `u:${c.id}`));
-  const opcionesJoven = (jovenes ?? []).filter((j) => !conCuenta.has(j.id) && coincide(j.nombre_completo, `j:${j.id}`));
+  const personas = [
+    ...(cuentas ?? []).map((c) => ({ valor: `u:${c.id}`, nombre: c.nombre_completo || c.email, detalle: 'Tiene acceso a la app' })),
+    ...(jovenes ?? []).filter((j) => !conCuenta.has(j.id)).map((j) => ({ valor: `j:${j.id}`, nombre: j.nombre_completo, detalle: 'Joven registrado, sin acceso' })),
+  ];
 
   return (
     <div className="space-y-2">
-      <Input type="search" aria-label="Buscar líder" placeholder="Buscar por nombre" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="h-12 rounded-xl text-base md:text-base bg-slate-50" />
-      <select id={id} aria-label="Líder" value={value} onChange={(e) => onChange(e.target.value)} disabled={!cuentas || isLoading} className="w-full h-12 rounded-xl border border-slate-300 bg-white px-3 text-base">
-        <option value="">Sin líder por ahora</option>
-        {opcionesCuenta.length > 0 && (
-          <optgroup label="Con acceso a la app">
-            {opcionesCuenta.map((c) => <option key={c.id} value={`u:${c.id}`}>{c.nombre_completo || c.email}</option>)}
-          </optgroup>
-        )}
-        {opcionesJoven.length > 0 && (
-          <optgroup label="Jóvenes registrados">
-            {opcionesJoven.map((j) => <option key={j.id} value={`j:${j.id}`}>{j.nombre_completo}</option>)}
-          </optgroup>
-        )}
-      </select>
+      <BuscadorPersona etiqueta="Buscar líder" quien="líder" personas={personas} value={value} onChange={onChange} onPendiente={onPendiente} cargando={!cuentas || isLoading} />
+      {!value && <p className="text-sm text-slate-600">Sin líder por ahora. Toca un nombre para elegirlo.</p>}
       {(isError || error) && <p role="alert" className="text-sm text-rose-800">No se pudo cargar la lista de personas. Recarga la página.</p>}
     </div>
   );

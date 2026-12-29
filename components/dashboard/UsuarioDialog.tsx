@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import BuscadorPersona from '@/components/dashboard/BuscadorPersona';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -30,7 +31,7 @@ export default function UsuarioDialog({ usuario, jovenInicial, usuarios, actor, 
   const { grupos } = useGrupos();
   const roles = rolesQuePuedeDar(actor);
   const propia = usuario?.id === actor.id;
-  const { jovenes } = useJovenes();
+  const { jovenes, isLoading: cargandoJovenes } = useJovenes();
   const sinCuenta = (jovenes ?? []).filter((j) => !usuarios.some((u) => u.joven_id === j.id));
   const [jovenId, setJovenId] = useState(jovenInicial ?? '');
   const [escrito, setNombre] = useState<string | null>(usuario?.nombre_completo ?? null);
@@ -84,11 +85,15 @@ export default function UsuarioDialog({ usuario, jovenInicial, usuarios, actor, 
         <form onSubmit={enviar} className="space-y-4">
           {!usuario && (
             <div>
-              <label htmlFor="u-joven" className={etiqueta}>Joven registrado <span className="font-normal text-slate-600">(opcional)</span></label>
-              <select id="u-joven" value={jovenId} onChange={(e) => { setJovenId(e.target.value); setNombre(null); }} className={lista}>
-                <option value="">No está en la lista de jóvenes</option>
-                {sinCuenta.map((j) => <option key={j.id} value={j.id}>{j.nombre_completo}</option>)}
-              </select>
+              <p className={etiqueta}>Joven registrado <span className="font-normal text-slate-600">(opcional)</span></p>
+              <BuscadorPersona
+                etiqueta="Buscar joven registrado"
+                quien="joven"
+                personas={sinCuenta.map((j) => ({ valor: j.id, nombre: j.nombre_completo, detalle: 'Joven registrado' }))}
+                value={jovenId}
+                onChange={(valor) => { setJovenId(valor); setNombre(null); }}
+                cargando={cargandoJovenes}
+              />
             </div>
           )}
           <div>
