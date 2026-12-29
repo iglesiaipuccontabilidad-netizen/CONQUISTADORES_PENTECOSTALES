@@ -1,22 +1,33 @@
 import { after, NextRequest, NextResponse } from 'next/server'
-import { clienteServidor, esUuid, leerObjeto } from '@/lib/api-servidor'
+import { clienteServidor, leerObjeto, type ClienteServidor } from '@/lib/api-servidor'
 import { avisarAdministradores } from '@/lib/push'
-import { calcularEdad } from '@/utils/fechas'
 import { patronExacto, validarJoven } from '@/utils/validar-joven'
 
-const fallo = (error: string, status = 400) => NextResponse.json({ status: 'error', error }, { status })
+/** Tope para que nadie llene la lista de revisión con envíos falsos. */
+const MAX_PENDIENTES = 300
 
-function falloInterno(donde: string, error: unknown) {
-  console.error(`Error en POST /api/joven/registro (${donde}):`, error)
-  return fallo('No se pudo guardar el registro. Intenta de nuevo.', 500)
+const fallo = (error: string, status = 400) => NextResponse.json({ status: 'error', error }, { status })
+const recibido = () =>
+  NextResponse.json({ status: 'success', message: 'Recibimos tus datos. Un líder los confirmará.' })
+
+/** ¿Es alguien ya registrado? Por nombre, o por celular y fecha de nacimiento (hay celulares compartidos). */
+async function buscarJoven(supabase: ClienteServidor, nombre: string, celular: string, fecha: string) {
+  const porNombre = await supabase
+    .from('jovenes').select('id').ilike('nombre_completo', patronExacto(nombre)).eq('estado', 'activo').limit(1)
+  if (porNombre.error) throw porNombre.error
+  if (porNombre.data.length) return porNombre.data[0].id as string
+  const porCelular = await supabase
+    .from('jovenes').select('id').eq('celular', celular).eq('fecha_nacimiento', fecha).eq('estado', 'activo').limit(1)
+  if (porCelular.error) throw porCelular.error
+  return (porCelular.data[0]?.id as string | undefined) ?? null
 }
 
-// POST /api/joven/registro - Registro público de joven (sin autenticación)
+// POST /api/joven/registro - Enlace público para registrarse o actualizar datos.
+// Nunca cambia la lista de jóvenes ni revela quién está en ella: queda por confirmar.
 export async function POST(request: NextRequest) {
   try {
     const cuerpo = await leerObjeto(request)
     if (!cuerpo) return fallo('Cuerpo de la petición inválido')
-
     if (!cuerpo.nombre_completo || !cuerpo.fecha_nacimiento || !cuerpo.celular) {
       return fallo('Campos obligatorios: nombre_completo, fecha_nacimiento, celular')
     }
@@ -28,74 +39,39 @@ export async function POST(request: NextRequest) {
 
     const { campos } = validacion
     const nombre = campos.nombre_completo as string
+    const celular = campos.celular as string
     const supabase = clienteServidor()
+    const jovenId = await buscarJoven(supabase, nombre, celular, campos.fecha_nacimiento as string)
+    const fila = { joven_id: jovenId, nombre_completo: nombre, celular, datos: campos }
 
-    // El grupo es opcional, pero si viene debe existir y estar activo
-    const grupoId = cuerpo.grupo_id || null
-    if (grupoId !== null) {
-      if (!esUuid(grupoId)) return fallo('El grupo seleccionado no es válido')
-      const { data: grupo, error } = await supabase
-        .from('grupos').select('id').eq('id', grupoId).eq('estado', 'activo').maybeSingle()
-      if (error) return falloInterno('grupo', error)
-      if (!grupo) return fallo('El grupo seleccionado no existe')
+    // Si la misma persona vuelve a enviar, se reemplaza lo pendiente
+    const previa = await supabase
+      .from('solicitudes').select('id').eq('estado', 'pendiente').eq('celular', celular)
+      .ilike('nombre_completo', patronExacto(nombre)).limit(1)
+    if (previa.error) throw previa.error
+    if (previa.data.length) {
+      const { error } = await supabase.from('solicitudes').update(fila).eq('id', previa.data[0].id).eq('estado', 'pendiente')
+      if (error) throw error
+      return recibido()
     }
 
-    const { data: mismoNombre, error: errorNombre } = await supabase
-      .from('jovenes').select('id').ilike('nombre_completo', patronExacto(nombre)).eq('estado', 'activo').limit(1)
-    if (errorNombre) return falloInterno('nombre repetido', errorNombre)
-    if (mismoNombre.length) {
-      return fallo(`Ya existe un joven registrado con el nombre "${nombre}". Si es otra persona, agrega su segundo nombre o apellido.`)
-    }
+    const pendientes = await supabase.from('solicitudes').select('id').eq('estado', 'pendiente').limit(MAX_PENDIENTES)
+    if (pendientes.error) throw pendientes.error
+    if (pendientes.data.length >= MAX_PENDIENTES) return fallo('Hay muchos envíos por revisar. Intenta mañana.', 429)
 
-    // No se revela a quién pertenece el celular: este endpoint es público
-    const { data: mismoCelular, error: errorCelular } = await supabase
-      .from('jovenes').select('id').eq('celular', campos.celular).eq('estado', 'activo').limit(1)
-    if (errorCelular) return falloInterno('celular repetido', errorCelular)
-    if (mismoCelular.length) {
-      return fallo('Este número de celular ya está registrado. Si crees que es un error, comunícate con un líder.')
-    }
-
-    const ahora = new Date().toISOString()
-    const { data: joven, error } = await supabase
-      .from('jovenes')
-      .insert({
-        bautizado: false,
-        sellado: false,
-        servidor: false,
-        simpatizante: false,
-        direccion: null,
-        ...campos,
-        edad: calcularEdad(campos.fecha_nacimiento as string),
-        grupo_id: grupoId,
-        estado: 'activo',
-        consentimiento_datos_personales: true,
-        created_at: ahora,
-      })
-      .select('id')
-      .single()
-    if (error) return falloInterno('guardar', error)
-
-    // Si el registro de actividad falla, el joven ya quedó guardado
-    const { error: errorActividad } = await supabase.from('actividad_usuarios').insert({
-      accion: 'CREATE',
-      tabla_afectada: 'jovenes',
-      registro_id: joven.id,
-      detalles: { mensaje: `Joven creado: ${nombre}` },
-      usuario_id: null,
-      created_at: ahora,
-    })
-    if (errorActividad) console.warn('No se guardó la actividad del registro:', errorActividad.message)
+    const { error } = await supabase.from('solicitudes').insert(fila)
+    if (error) throw error
 
     // El aviso se envía después de responder: quien se registra no espera
     after(() => avisarAdministradores(supabase, {
-      titulo: '🙌 Nuevo registro',
-      cuerpo: `${nombre} se acaba de registrar.`,
-      url: `/dashboard/jovenes/${joven.id}`,
-    }).catch((e) => console.warn('No se avisó del registro:', e)))
+      titulo: '🙌 Por confirmar',
+      cuerpo: jovenId ? `${nombre} actualizó sus datos.` : `${nombre} se quiere registrar.`,
+      url: '/dashboard/por-confirmar',
+    }).catch((e) => console.warn('No se avisó del envío:', e)))
 
-    // Solo se devuelve el id: el endpoint es público y no debe reenviar datos personales
-    return NextResponse.json({ status: 'success', joven: { id: joven.id }, message: 'Joven creado exitosamente.' })
+    return recibido()
   } catch (error) {
-    return falloInterno('inesperado', error)
+    console.error('Error en POST /api/joven/registro:', error)
+    return fallo('No se pudo guardar. Intenta de nuevo.', 500)
   }
 }

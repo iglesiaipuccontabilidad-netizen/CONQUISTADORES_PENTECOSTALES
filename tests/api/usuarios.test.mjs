@@ -322,5 +322,106 @@ describe('notificaciones', () => {
     const enviados = await fetch('http://127.0.0.1:54329/__push').then((x) => x.json())
     assert.deepEqual(enviados.map((e) => e.endpoint.split('/').pop()), ['adm'])
     assert.match(enviados[0].aviso.cuerpo, /Nueva Persona/)
+    assert.equal(enviados[0].aviso.url, '/dashboard/por-confirmar')
   })
+})
+
+describe('enlace público: queda por confirmar', () => {
+  const datos = { nombre_completo: 'Nueva Persona', fecha_nacimiento: '2005-01-01', celular: '3112223333', bautizado: true, consentimiento_datos_personales: true }
+  const enviar = (cuerpo = datos) => api('POST', '/api/joven/registro', 'x', cuerpo)
+  const pendientes = async () => (await api('GET', '/api/solicitudes', TOKEN.adm)).body.data
+  const resolver = (id, accion, quien = TOKEN.adm) => api('POST', `/api/solicitudes/${id}`, quien, { accion })
+  const jovenes = async () => (await estado()).jovenes
+
+  test('no crea el joven ni revela nada, y queda pendiente', async () => {
+    const antes = (await jovenes()).length
+    const r = await enviar()
+    assert.equal(r.status, 200)
+    assert.deepEqual(Object.keys(r.body).sort(), ['message', 'status'])
+    assert.equal((await jovenes()).length, antes)
+    const lista = await pendientes()
+    assert.equal(lista.length, 1)
+    assert.equal(lista[0].tipo, 'registro')
+  })
+  test('enviar dos veces no duplica', async () => {
+    await enviar(); await enviar({ ...datos, sellado: true })
+    const lista = await pendientes()
+    assert.equal(lista.length, 1)
+    assert.equal(lista[0].datos.sellado, true)
+  })
+  test('quien ya está registrado queda como actualización, sin cambiar nada todavía', async () => {
+    const r = await enviar({ ...datos, nombre_completo: 'de uno', celular: '3009998888' })
+    assert.equal(r.status, 200)
+    const [s] = await pendientes()
+    assert.equal(s.tipo, 'actualizacion')
+    assert.equal(s.actual.nombre_completo, 'De Uno')
+    assert.equal((await fila('jovenes', ID.j2)).celular, '3000000000')
+  })
+  test('aprobar una actualización cambia los datos y no quita el grupo', async () => {
+    await enviar({ ...datos, nombre_completo: 'De Uno', celular: '3009998888' })
+    const [s] = await pendientes()
+    assert.equal((await resolver(s.id, 'aprobar')).status, 200)
+    const j = await fila('jovenes', ID.j2)
+    assert.equal(j.celular, '3009998888')
+    assert.equal(j.grupo_id, ID.g1)
+    assert.equal(j.consentimiento_datos_personales, true)
+    assert.equal((await pendientes()).length, 0)
+  })
+  test('aprobar un registro crea el joven una sola vez', async () => {
+    await enviar()
+    const [s] = await pendientes()
+    assert.equal((await resolver(s.id, 'aprobar')).status, 200)
+    assert.equal((await resolver(s.id, 'aprobar')).status, 409)
+    assert.equal((await jovenes()).filter((j) => j.nombre_completo === 'Nueva Persona').length, 1)
+  })
+  test('rechazar no toca nada', async () => {
+    await enviar()
+    const [s] = await pendientes()
+    assert.equal((await resolver(s.id, 'rechazar')).status, 200)
+    assert.ok(!(await jovenes()).some((j) => j.nombre_completo === 'Nueva Persona'))
+    assert.equal((await pendientes()).length, 0)
+  })
+  test('si falla al aplicar, sigue pendiente', async () => {
+    await enviar()
+    const [s] = await pendientes()
+    await fallarEn('POST jovenes')
+    assert.equal((await resolver(s.id, 'aprobar')).status, 500)
+    await fallarEn('')
+    assert.equal((await pendientes()).length, 1)
+  })
+  test('solo los administradores ven y resuelven', async () => {
+    await enviar()
+    const [s] = await pendientes()
+    assert.equal((await api('GET', '/api/solicitudes', TOKEN.lid)).status, 403)
+    assert.equal((await resolver(s.id, 'aprobar', TOKEN.lid)).status, 403)
+    assert.equal((await api('GET', '/api/solicitudes', 'x')).status, 401)
+  })
+})
+
+describe('registro desde el panel: entra directo', () => {
+  const datos = { nombre_completo: 'Directo Panel', fecha_nacimiento: '2005-01-01', celular: '3112224444', consentimiento_datos_personales: true }
+  const crear = (quien, cuerpo = datos) => api('POST', '/api/jovenes', quien, cuerpo)
+  test('admin crea de una vez', async () => {
+    assert.equal((await crear(TOKEN.adm)).status, 200)
+    assert.ok((await estado()).jovenes.some((j) => j.nombre_completo === 'Directo Panel'))
+  })
+  test('líder solo en sus grupos', async () => {
+    assert.equal((await crear(TOKEN.lid, { ...datos, grupo_id: ID.g2 })).status, 403)
+    assert.equal((await crear(TOKEN.lid, { ...datos, grupo_id: ID.g1 })).status, 200)
+  })
+  test('sin sesión no', async () => {
+    assert.equal((await crear('x')).status, 401)
+  })
+  test('rechaza repetidos como antes', async () => {
+    assert.equal((await crear(TOKEN.adm, { ...datos, nombre_completo: 'De Uno' })).status, 400)
+  })
+})
+
+test('si un líder registra a alguien, se avisa a los administradores', async () => {
+  await api('POST', '/api/notificaciones', TOKEN.adm, { endpoint: 'https://fcm.googleapis.com/fcm/send/adm', keys: { p256dh: 'p', auth: 'a' } })
+  await api('POST', '/api/jovenes', TOKEN.lid, { nombre_completo: 'Del Lider', fecha_nacimiento: '2005-01-01', celular: '3115556666', consentimiento_datos_personales: true, grupo_id: ID.g1 })
+  await new Promise((r) => setTimeout(r, 800))
+  const enviados = await fetch('http://127.0.0.1:54329/__push').then((x) => x.json())
+  assert.equal(enviados.length, 1)
+  assert.match(enviados[0].aviso.cuerpo, /Del Lider/)
 })

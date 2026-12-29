@@ -51,11 +51,11 @@ export default function RegistroPage() {
         simpatizante: marcado('Simpatizante'),
         consentimiento_datos_personales: datos.consentimientos.datos_personales,
       })
-      setRegistrado(datos.nombre_completo.split(' ')[0])
+      setRegistrado(datos.nombre_completo.trim().split(' ')[0])
       form.reset()
     } catch (error) {
       const mensaje = mensajeDeError(error, 'No se pudo enviar. Revisa tu conexión e intenta de nuevo.')
-      const destino = /celular/i.test(mensaje) ? 'celular' : /con el nombre/i.test(mensaje) ? 'nombre_completo' : 'root'
+      const destino = /celular/i.test(mensaje) ? 'celular' : 'root'
       setError(destino, { message: mensaje }, { shouldFocus: true })
     }
   }))
@@ -77,17 +77,18 @@ export default function RegistroPage() {
         {registrado ? (
           <section className="bg-white border border-slate-200 rounded-2xl px-6 py-10 text-center">
             <CheckCircle2 size={56} className="mx-auto text-emerald-600" aria-hidden />
-            <h1 ref={listoRef} tabIndex={-1} className="mt-4 text-2xl font-bold outline-none">¡Bienvenido, {registrado}!</h1>
-            <p className="mt-2 text-slate-600">Tu registro quedó guardado. Ahora formas parte de este gran ejército que conquista para Cristo.</p>
+            <h1 ref={listoRef} tabIndex={-1} className="mt-4 text-2xl font-bold outline-none">¡Gracias, {registrado}!</h1>
+            <p className="mt-2 text-slate-600">Recibimos tus datos. Un líder los confirmará pronto.</p>
             <div className="mt-7 flex flex-col sm:flex-row justify-center gap-3">
               <Button asChild className="h-12 px-6 rounded-xl text-base font-semibold bg-[#00338D] hover:bg-[#002a75]"><Link href="/">Ir al inicio</Link></Button>
-              <Button variant="outline" onClick={() => setRegistrado('')} className="h-12 px-6 rounded-xl text-base font-semibold">Registrar a otro joven</Button>
+              <Button variant="outline" onClick={() => setRegistrado('')} className="h-12 px-6 rounded-xl text-base font-semibold">Enviar los de otra persona</Button>
             </div>
           </section>
         ) : (
           <Form {...form}>
             <form onSubmit={enviar} noValidate className="space-y-4">
               <h1 className="text-xl font-bold">Registro de jóvenes</h1>
+              <p className="text-slate-600">¿Ya estás registrado? Llena el formulario otra vez para actualizar tus datos.</p>
 
               <section className={tarjeta} aria-label="Tus datos">
                 <FormField control={control} name="nombre_completo" render={({ field }) => (
@@ -149,7 +150,7 @@ export default function RegistroPage() {
               {errors.root && <p role="alert" className="text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3">{errors.root.message}</p>}
 
               <Button type="submit" disabled={isSubmitting} className="w-full h-14 rounded-xl text-lg font-bold bg-[#F5A623] hover:bg-[#ffb63f] text-[#1A1A1A]">
-                {isSubmitting ? 'Enviando…' : 'Registrarme'}
+                {isSubmitting ? 'Enviando…' : 'Enviar mis datos'}
               </Button>
             </form>
           </Form>

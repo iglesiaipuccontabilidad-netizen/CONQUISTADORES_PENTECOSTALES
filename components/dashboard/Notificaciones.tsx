@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Bell } from 'lucide-react';
 import { toast } from 'sonner';
+import CompartirRegistro from '@/components/dashboard/CompartirRegistro';
 import { Button } from '@/components/ui/button';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useNotificaciones } from '@/hooks/useNotificaciones';
@@ -68,6 +69,10 @@ export function TarjetaNotificaciones({ className }: { className: string }) {
             <Button variant="outline" onClick={() => desactivar.mutate(undefined, { onError: () => toast.error('No se pudieron desactivar. Intenta de nuevo.') })} disabled={desactivar.isPending} className={boton}>Desactivar</Button>
           </>
         )}
+      </div>
+      <div className="mt-5 border-t border-slate-200 pt-4">
+        <p className="mb-3 text-slate-600">Envía el enlace para que los jóvenes se registren.</p>
+        <CompartirRegistro />
       </div>
     </section>
   );

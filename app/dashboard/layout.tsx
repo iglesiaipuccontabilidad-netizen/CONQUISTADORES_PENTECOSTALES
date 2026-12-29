@@ -20,6 +20,7 @@ const TITULOS: Record<string, string> = {
   estadisticas: 'Estadísticas',
   logs: 'Actividad',
   usuarios: 'Usuarios',
+  'por-confirmar': 'Por confirmar',
   cumpleanos: 'Cumpleaños',
 };
 

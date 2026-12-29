@@ -1,6 +1,6 @@
 'use client';
 
-import { Copy, Download, LogOut, Share2 } from 'lucide-react';
+import { Download, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { TarjetaNotificaciones } from '@/components/dashboard/Notificaciones';
 import NuevaContrasenaForm from '@/components/auth/NuevaContrasenaForm';
@@ -20,19 +20,7 @@ export default function AjustesPage() {
   const { instalada, instalar } = useInstalar();
   const cerrarSesion = useLogout();
 
-  const enlace = typeof window === 'undefined' ? '' : `${window.location.origin}/registro`;
   const esIOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-
-  const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(enlace);
-      toast.success('Enlace copiado');
-    } catch {
-      toast.error('No se pudo copiar. Mantén presionado el enlace para copiarlo.');
-    }
-  };
-  const compartir = () =>
-    navigator.share({ title: 'Registro de jóvenes', text: 'Regístrate en Conquistadores Pentecostales:', url: enlace }).catch(() => {});
 
   return (
     <div className="max-w-3xl mx-auto space-y-4 pb-6">
@@ -52,15 +40,6 @@ export default function AjustesPage() {
 
       <TarjetaNotificaciones className={tarjeta} />
 
-      <section className={tarjeta} aria-labelledby="enlace">
-        <h2 id="enlace" className="text-lg font-bold">Enlace de registro</h2>
-        <p className="mt-1 text-slate-600">Compártelo para que cada joven llene sus datos.</p>
-        <p className="mt-3 px-4 py-3 rounded-xl bg-slate-100 break-all select-all">{enlace}</p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          {typeof navigator !== 'undefined' && 'share' in navigator && <Button onClick={compartir} className={`${boton} bg-blue-600 hover:bg-blue-700`}><Share2 aria-hidden /> Compartir</Button>}
-          <Button variant="outline" onClick={copiar} className={boton}><Copy aria-hidden /> Copiar</Button>
-        </div>
-      </section>
 
       {!instalada && (
         <section className={tarjeta} aria-labelledby="instalar">

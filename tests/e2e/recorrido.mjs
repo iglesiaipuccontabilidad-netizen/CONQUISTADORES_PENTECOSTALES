@@ -13,7 +13,7 @@ const LARGO = 'Maximiliano Alejandro Santamaría Buenaventura de los Ángeles'
 
 const publicas = ['/', '/login', '/registro', '/recuperar-contrasena']
 const panel = ['', '/jovenes', '/jovenes/nuevo', `/jovenes/${ID.j2}`, `/jovenes/${ID.j2}/editar`, '/grupos', '/grupos/nuevo',
-  `/grupos/${ID.g1}`, `/grupos/${ID.g1}/editar`, '/cumpleanos', '/reportes', '/estadisticas', '/logs', '/usuarios', '/configuracion']
+  `/grupos/${ID.g1}`, `/grupos/${ID.g1}/editar`, '/cumpleanos', '/reportes', '/estadisticas', '/logs', '/usuarios', '/por-confirmar', '/configuracion']
 
 async function revisar(page, quien, ruta) {
   await page.goto(APP + ruta, { waitUntil: 'networkidle' })
