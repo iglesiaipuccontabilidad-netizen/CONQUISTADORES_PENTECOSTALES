@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { errorInterno, esUuid, exigirUsuario, leerObjeto, responderError } from '@/lib/api-servidor'
-import { esRepetido, GRUPO_REPETIDO, validarGrupo } from '@/lib/validar-grupo'
+import { esRepetido, GRUPO_REPETIDO, validarGrupo, conLideresJovenes } from '@/lib/validar-grupo'
 
 type Contexto = { params: Promise<{ id: string }> }
 
@@ -39,7 +39,8 @@ export async function GET(request: NextRequest, { params }: Contexto) {
       .eq('estado', 'activo')
       .order('nombre_completo')
     if (error) throw error
-    return NextResponse.json({ success: true, data: { ...abierto.grupo, jovenes } })
+    const [grupo] = await conLideresJovenes(abierto.supabase, [abierto.grupo])
+    return NextResponse.json({ success: true, data: { ...grupo, jovenes } })
   } catch (error) {
     return errorInterno('GET /api/grupos/[id]', error)
   }
@@ -56,12 +57,12 @@ export async function PUT(request: NextRequest, { params }: Contexto) {
     const cuerpo = await leerObjeto(request)
     if (!cuerpo) return responderError('Cuerpo de la petición inválido', 400)
     // Un líder solo cambia el nombre y la descripción: el líder y el estado los decide el admin
-    const permitidos = usuario.rol === 'admin' ? ['nombre', 'descripcion', 'lider_id', 'estado'] : ['nombre', 'descripcion']
-    const validacion = await validarGrupo(supabase, cuerpo, permitidos)
+    const permitidos = usuario.rol === 'admin' ? ['nombre', 'descripcion', 'lider_id', 'lider_joven_id', 'estado'] : ['nombre', 'descripcion']
+    const validacion = await validarGrupo(supabase, cuerpo, permitidos, id)
     if (validacion.error !== null) return responderError(validacion.error, 400)
     if (Object.keys(validacion.campos).length === 0) return responderError('No hay cambios para guardar', 400)
 
-    const { data, error } = await supabase.from('grupos').update(validacion.campos).eq('id', id).select().single()
+    const { data, error } = await supabase.from('grupos').update({ ...validacion.campos, updated_by: usuario.id }).eq('id', id).select().single()
     if (error) return esRepetido(error) ? responderError(GRUPO_REPETIDO, 400) : errorInterno('PUT /api/grupos/[id]', error, 'Error al actualizar grupo')
     return NextResponse.json({ success: true, data })
   } catch (error) {

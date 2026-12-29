@@ -52,6 +52,7 @@ function cumple(fila, columna, expr) {
   const [op, ...resto] = expr.split('.')
   const valor = resto.join('.')
   if (op === 'eq') return String(fila[columna]) === valor
+  if (op === 'ilike') return String(fila[columna]).toLowerCase() === valor.replace(/\\(.)/g, '$1').toLowerCase()
   if (op === 'neq') return String(fila[columna]) !== valor
   if (op === 'is') return fila[columna] === null || fila[columna] === undefined
   if (op === 'in') return valor.replace(/^\(|\)$/g, '').split(',').map((v) => v.replace(/"/g, '')).includes(String(fila[columna]))
@@ -152,10 +153,16 @@ async function manejar(req, res, cuerpo) {
     return responder(limite ? filas.slice(desde, desde + Number(limite)) : filas.slice(desde))
   }
   if (req.method === 'POST') {
+    // Como las columnas NOT NULL de la base real
+    const obligatorias = { grupos: ['nombre', 'created_by'] }[tabla] ?? []
+    for (const f of Array.isArray(cuerpo) ? cuerpo : [cuerpo]) {
+      const falta = obligatorias.find((c) => f[c] === undefined || f[c] === null)
+      if (falta) return enviar(400, { code: '23502', message: `null value in column "${falta}"` })
+    }
     const nuevas = (Array.isArray(cuerpo) ? cuerpo : [cuerpo]).map((f) => {
       const previa = (req.headers.prefer ?? '').includes('merge-duplicates') && db[tabla].find((x) => x.id === f.id)
       if (previa) return Object.assign(previa, f)
-      const fila = { id: randomUUID(), ...f }
+      const fila = { id: randomUUID(), ...(tabla === 'grupos' && { estado: 'activo' }), ...f }
       db[tabla].push(fila)
       return fila
     })

@@ -100,7 +100,7 @@ export async function PATCH(request: NextRequest, { params }: Contexto) {
     if (repetido) return responderError(GRUPO_REPETIDO, 400)
 
     for (const { grupo, lider } of movimientos) {
-      const { error } = await supabase.from('grupos').update({ lider_id: lider }).eq('id', grupo)
+      const { error } = await supabase.from('grupos').update({ lider_id: lider, lider_joven_id: null }).eq('id', grupo)
       if (error) return esRepetido(error) ? responderError(GRUPO_REPETIDO, 400) : errorInterno('PATCH /api/users/[id]', error, 'Error al cambiar el líder')
     }
     if (Object.keys(campos).length) {

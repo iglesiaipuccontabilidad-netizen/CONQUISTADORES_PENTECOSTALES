@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Lock, Pencil, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import ContrasenaTemporalDialog, { type Credencial } from '@/components/dashboard/ContrasenaTemporalDialog';
@@ -13,10 +14,20 @@ import { useUsuarios, type Usuario } from '@/hooks/useUsuarios';
 import { etiquetaRol, puedeAdministrar } from '@/lib/usuarios';
 
 export default function UsuariosPage() {
+  return (
+    <Suspense fallback={<CargandoFormulario />}>
+      <Usuarios />
+    </Suspense>
+  );
+}
+
+function Usuarios() {
   const { data: actor, isPending: cargandoActor } = useCurrentUser();
   const esAdmin = actor?.rol === 'admin';
   const { usuarios, isLoading, error, refetch, crear, actualizar, nuevaContrasena } = useUsuarios(esAdmin);
-  const [abierto, setAbierto] = useState<Usuario | 'nuevo' | null>(null);
+  // ?joven=<id>: se llega desde un grupo para darle acceso a su líder
+  const jovenInicial = useSearchParams().get('joven');
+  const [abierto, setAbierto] = useState<Usuario | 'nuevo' | null>(jovenInicial ? 'nuevo' : null);
   const [credencial, setCredencial] = useState<Credencial | null>(null);
 
   if (cargandoActor) return <CargandoFormulario />;
@@ -59,6 +70,7 @@ export default function UsuariosPage() {
       {abierto && (
         <UsuarioDialog
           usuario={editando}
+          jovenInicial={abierto === 'nuevo' ? jovenInicial : null}
           usuarios={usuarios}
           actor={actor}
           onClose={() => setAbierto(null)}

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useGrupos } from '@/hooks/useGrupos';
+import { useJovenes } from '@/hooks/useJovenes';
 import type { CambiosUsuario, Usuario } from '@/hooks/useUsuarios';
 import { etiquetaRol, rolesQuePuedeDar, type Cuenta } from '@/lib/usuarios';
 import { mensajeDeError } from '@/utils/errores';
@@ -15,11 +16,13 @@ const lista = `${campo} border border-slate-300 bg-white px-3`;
 const boton = 'h-12 px-5 rounded-xl text-base font-semibold';
 
 /** Crear una cuenta (sin `usuario`) o editarla. */
-export default function UsuarioDialog({ usuario, usuarios, actor, onCrear, onGuardar, onNuevaContrasena, onClose }: {
+export default function UsuarioDialog({ usuario, jovenInicial, usuarios, actor, onCrear, onGuardar, onNuevaContrasena, onClose }: {
   usuario?: Usuario;
+  /** Joven para el que se crea la cuenta */
+  jovenInicial?: string | null;
   usuarios: Usuario[];
   actor: Cuenta;
-  onCrear: (datos: { nombre: string; email: string; rol: string }) => Promise<void>;
+  onCrear: (datos: { nombre: string; email: string; rol: string; joven_id?: string }) => Promise<void>;
   onGuardar: (cambios: CambiosUsuario) => Promise<void>;
   onNuevaContrasena: () => Promise<void>;
   onClose: () => void;
@@ -27,7 +30,13 @@ export default function UsuarioDialog({ usuario, usuarios, actor, onCrear, onGua
   const { grupos } = useGrupos();
   const roles = rolesQuePuedeDar(actor);
   const propia = usuario?.id === actor.id;
-  const [nombre, setNombre] = useState(usuario?.nombre_completo ?? '');
+  const { jovenes } = useJovenes();
+  const sinCuenta = (jovenes ?? []).filter((j) => !usuarios.some((u) => u.joven_id === j.id));
+  const [jovenId, setJovenId] = useState(jovenInicial ?? '');
+  const [escrito, setNombre] = useState<string | null>(usuario?.nombre_completo ?? null);
+  // Mientras no se escriba otro nombre, se usa el del joven elegido
+  const nombre = escrito ?? jovenes?.find((j) => j.id === jovenId)?.nombre_completo ?? '';
+  const [confirmarClave, setConfirmarClave] = useState(false);
   const [email, setEmail] = useState('');
   const [rol, setRol] = useState(usuario?.rol ?? 'lider');
   const [activa, setActiva] = useState(usuario ? usuario.estado === 'activo' : true);
@@ -62,7 +71,7 @@ export default function UsuarioDialog({ usuario, usuarios, actor, onCrear, onGua
           grupos: puedeLiderar ? asignar : [],
           traspasos: Object.fromEntries(Object.entries(traspasos).filter(([, lider]) => lider)),
         })
-      : onCrear({ nombre, email, rol }));
+      : onCrear({ nombre, email, rol, ...(jovenId && { joven_id: jovenId }) }));
   };
 
   return (
@@ -73,6 +82,15 @@ export default function UsuarioDialog({ usuario, usuarios, actor, onCrear, onGua
           <DialogDescription className="text-base text-slate-600">{usuario ? usuario.email : 'Recibirá una contraseña temporal.'}</DialogDescription>
         </DialogHeader>
         <form onSubmit={enviar} className="space-y-4">
+          {!usuario && (
+            <div>
+              <label htmlFor="u-joven" className={etiqueta}>Joven registrado <span className="font-normal text-slate-600">(opcional)</span></label>
+              <select id="u-joven" value={jovenId} onChange={(e) => { setJovenId(e.target.value); setNombre(null); }} className={lista}>
+                <option value="">No está en la lista de jóvenes</option>
+                {sinCuenta.map((j) => <option key={j.id} value={j.id}>{j.nombre_completo}</option>)}
+              </select>
+            </div>
+          )}
           <div>
             <label htmlFor="u-nombre" className={etiqueta}>Nombre</label>
             <Input id="u-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} required minLength={3} maxLength={100} autoComplete="off" className={campo} />
@@ -125,11 +143,12 @@ export default function UsuarioDialog({ usuario, usuarios, actor, onCrear, onGua
             </fieldset>
           )}
 
+          {confirmarClave && <p role="status" className="text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">La contraseña actual dejará de funcionar.</p>}
           {error && <p role="alert" className="text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3">{error}</p>}
 
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
             {usuario && !propia && (
-              <Button type="button" variant="outline" disabled={ocupado} onClick={() => hacer(onNuevaContrasena)} className={`${boton} sm:mr-auto`}>Nueva contraseña</Button>
+              <Button type="button" variant="outline" disabled={ocupado} onClick={() => (confirmarClave ? hacer(onNuevaContrasena) : setConfirmarClave(true))} className={`${boton} sm:mr-auto`}>{confirmarClave ? 'Sí, cambiarla' : 'Nueva contraseña'}</Button>
             )}
             <Button type="button" variant="outline" onClick={onClose} disabled={ocupado} className={boton}>Cancelar</Button>
             <Button type="submit" disabled={ocupado || faltaRelevo} className={`${boton} bg-blue-600 hover:bg-blue-700`}>

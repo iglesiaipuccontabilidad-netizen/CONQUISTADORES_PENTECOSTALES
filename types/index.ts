@@ -8,6 +8,7 @@ export interface User {
   nombre_completo: string
   email: string
   telefono: string
+  joven_id?: string | null
   estado: 'activo' | 'inactivo'
   rol?: 'admin' | 'lider' | 'usuario' | 'visitante'
   ultima_sesion: string | null
@@ -56,8 +57,10 @@ export interface Grupo {
   id: string
   nombre: string
   descripcion?: string
-  lider_id: string
-  lider?: User
+  lider_id: string | null
+  /** Líder que es un joven registrado sin cuenta */
+  lider_joven_id?: string | null
+  lider?: { id: string; nombre_completo: string; email?: string; sin_acceso?: boolean } | null
   estado: 'activo' | 'inactivo'
   integrantes_count?: number
   jovenes?: Pick<Joven, 'id' | 'nombre_completo' | 'fecha_nacimiento' | 'bautizado' | 'sellado' | 'servidor'>[]

@@ -52,3 +52,9 @@ export function fechaISO(fecha = new Date()): string {
   const dia = String(fecha.getDate()).padStart(2, '0')
   return `${fecha.getFullYear()}-${mes}-${dia}`
 }
+
+/** Verbo para la lista del mes, según el día en que cumple y el día de hoy. */
+export function textoCumpleanos(diaCumple: number, diaHoy: number): string {
+  if (diaCumple < diaHoy) return 'Cumplió'
+  return diaCumple === diaHoy ? 'Hoy cumple' : 'Cumple'
+}

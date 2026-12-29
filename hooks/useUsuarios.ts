@@ -11,6 +11,7 @@ export interface Usuario {
   rol: string
   es_superadmin: boolean
   estado: string
+  joven_id?: string | null
   grupos: { id: string; nombre: string }[]
 }
 
@@ -37,7 +38,7 @@ export const useUsuarios = (habilitado: boolean) => {
   }
 
   const crear = useMutation({
-    mutationFn: async (datos: { nombre: string; email: string; rol: string }) =>
+    mutationFn: async (datos: { nombre: string; email: string; rol: string; joven_id?: string }) =>
       (await apiClient.post<{ contrasena_temporal: string }>('/users', datos)).data.contrasena_temporal,
     onSuccess: refrescar,
   })

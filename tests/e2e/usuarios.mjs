@@ -40,6 +40,7 @@ try {
   await captura(sup, 'usuarios-escritorio')
   await sup.getByRole('button', { name: 'Editar a Ana Ruiz' }).click()
   await sup.getByRole('button', { name: 'Nueva contraseña' }).click()
+  await sup.getByRole('button', { name: 'Sí, cambiarla' }).click()
   const otra = await sup.getByTestId('clave').innerText()
   assert.notEqual(otra, clave)
   await sup.getByRole('button', { name: 'Listo' }).click()
@@ -53,6 +54,25 @@ try {
   await sup.getByRole('button', { name: 'Guardar' }).click()
   await sup.getByRole('dialog').waitFor({ state: 'hidden' })
   assert.equal((await estado()).grupos.find((g) => g.id === ID.g2).lider_id, ID.lid)
+
+  // Un grupo cuyo líder es un joven registrado sin cuenta; luego se le da acceso
+  await sup.goto(`${APP}/dashboard/grupos/nuevo`)
+  await sup.getByLabel('Nombre del grupo').fill('Teatro')
+  await sup.getByLabel('Buscar líder').fill('sin gru')
+  await sup.getByLabel('Líder', { exact: true }).selectOption(`j:${ID.j1}`)
+  await captura(sup, 'grupo-lider-joven')
+  await sup.getByRole('button', { name: 'Crear grupo' }).click()
+  await sup.getByText('Lidera Sin Grupo').waitFor()
+  await captura(sup, 'grupo-detalle-sin-acceso')
+  await sup.getByRole('link', { name: 'Dar acceso a la app' }).click()
+  assert.equal(await sup.getByLabel('Nombre', { exact: true }).inputValue(), 'Sin Grupo')
+  await sup.getByLabel('Correo').fill('joven@x.co')
+  await sup.getByRole('button', { name: 'Crear', exact: true }).click()
+  await sup.getByTestId('clave').waitFor()
+  await sup.getByRole('button', { name: 'Listo' }).click()
+  const teatro = (await estado()).grupos.find((g) => g.nombre === 'Teatro')
+  assert.equal(teatro.lider_joven_id, null)
+  assert.ok(teatro.lider_id)
 
   // Administrador del comité: no puede editar al superadmin ni a otros admins
   const adm = await entrar('adm@x.co', 'Clave-segura-1', 390)

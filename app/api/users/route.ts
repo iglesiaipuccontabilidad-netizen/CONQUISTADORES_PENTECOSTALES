@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { errorInterno, exigirUsuario, leerObjeto, responderError } from '@/lib/api-servidor'
+import { errorInterno, esUuid, exigirUsuario, leerObjeto, responderError } from '@/lib/api-servidor'
 import { registrarCambioDeCuenta } from '@/lib/actividad'
 import { generarContrasenaTemporal, rolesQuePuedeDar, validarAlta } from '@/lib/usuarios'
 
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     if (request.nextUrl.searchParams.get('todos') !== '1') {
       const { data, error } = await supabase
         .from('users')
-        .select('id, nombre_completo, email, rol')
+        .select('id, nombre_completo, email, rol, joven_id')
         .in('rol', ['admin', 'lider'])
         .eq('estado', 'activo')
         .order('nombre_completo')
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     }
 
     const [usuarios, grupos] = await Promise.all([
-      supabase.from('users').select('id, nombre_completo, email, rol, es_superadmin, estado').order('nombre_completo'),
+      supabase.from('users').select('id, nombre_completo, email, rol, es_superadmin, estado, joven_id').order('nombre_completo'),
       supabase.from('grupos').select('id, nombre, lider_id').eq('estado', 'activo').order('nombre'),
     ])
     if (usuarios.error || grupos.error) return errorInterno('GET /api/users', usuarios.error ?? grupos.error, 'Error al obtener usuarios')
@@ -58,6 +58,19 @@ export async function POST(request: NextRequest) {
     if (previa.error) return errorInterno('POST /api/users', previa.error, 'Error al crear usuario')
     if (previa.data) return responderError(CORREO_REPETIDO, 400)
 
+    // La cuenta puede ser para un joven ya registrado (por ejemplo, un líder de grupo)
+    const jovenId = cuerpo.joven_id || null
+    if (jovenId !== null) {
+      if (!esUuid(jovenId)) return responderError('La persona elegida no está registrada', 400)
+      const [joven, propia] = await Promise.all([
+        supabase.from('jovenes').select('id').eq('id', jovenId).eq('estado', 'activo').maybeSingle(),
+        supabase.from('users').select('id').eq('joven_id', jovenId).maybeSingle(),
+      ])
+      if (joven.error || propia.error) return errorInterno('POST /api/users', joven.error ?? propia.error, 'Error al crear usuario')
+      if (!joven.data) return responderError('La persona elegida no está registrada', 400)
+      if (propia.data) return responderError('Esa persona ya tiene una cuenta', 400)
+    }
+
     const contrasena = generarContrasenaTemporal()
     const creada = await supabase.auth.admin.createUser({
       email: campos.email,
@@ -72,10 +85,16 @@ export async function POST(request: NextRequest) {
     const id = creada.data.user.id
 
     // El disparador de la base ya creó la fila con rol "usuario"
-    const { error } = await supabase.from('users').upsert({ id, ...campos, estado: 'activo' })
+    const { error } = await supabase.from('users').upsert({ id, ...campos, estado: 'activo', joven_id: jovenId })
     if (error) {
       await supabase.auth.admin.deleteUser(id)
       return errorInterno('POST /api/users', error, 'Error al crear usuario')
+    }
+
+    // Los grupos que esa persona ya lideraba pasan a su cuenta
+    if (jovenId !== null) {
+      const traspaso = await supabase.from('grupos').update({ lider_id: id, lider_joven_id: null }).eq('lider_joven_id', jovenId)
+      if (traspaso.error) console.error('POST /api/users: no se pudieron pasar los grupos a la cuenta:', traspaso.error)
     }
 
     await registrarCambioDeCuenta(supabase, usuario.id, 'CREATE', id, { rol: campos.rol })

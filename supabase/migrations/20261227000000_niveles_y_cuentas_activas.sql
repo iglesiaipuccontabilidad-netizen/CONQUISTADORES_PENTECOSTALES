@@ -4,6 +4,19 @@
 alter table public.users add column if not exists es_superadmin boolean not null default false;
 create unique index if not exists users_un_solo_superadmin on public.users (es_superadmin) where es_superadmin;
 
+-- Líderes de grupo: una cuenta, un joven registrado sin cuenta, o nadie todavía.
+-- Sin llave foránea a jovenes: una segunda relación entre grupos y jovenes volvería
+-- ambiguas las consultas de la versión publicada. Los jóvenes no se borran.
+alter table public.grupos add column if not exists lider_joven_id uuid;
+alter table public.grupos alter column lider_id drop not null;
+alter table public.grupos drop constraint if exists grupos_un_solo_lider;
+alter table public.grupos add constraint grupos_un_solo_lider check (lider_id is null or lider_joven_id is null);
+alter table public.users add column if not exists joven_id uuid;
+create unique index if not exists users_una_cuenta_por_joven on public.users (joven_id) where joven_id is not null;
+
+-- El registro público no tiene usuario: antes su actividad nunca se guardaba.
+alter table public.actividad_usuarios alter column usuario_id drop not null;
+
 -- 2. Una cuenta desactivada no lee ni escribe, aunque su sesión siga viva.
 create or replace function public.cuenta_activa()
 returns boolean
@@ -69,7 +82,8 @@ begin
      or new.estado is distinct from old.estado
      or new.id is distinct from old.id
      or new.email is distinct from old.email
-     or new.es_superadmin is distinct from old.es_superadmin then
+     or new.es_superadmin is distinct from old.es_superadmin
+     or new.joven_id is distinct from old.joven_id then
     raise exception 'No tienes permisos para cambiar rol, estado, id o email'
       using errcode = '42501';
   end if;

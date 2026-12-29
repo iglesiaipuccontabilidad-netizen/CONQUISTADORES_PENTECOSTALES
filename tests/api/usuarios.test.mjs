@@ -158,3 +158,73 @@ describe('líder agrega jóvenes', () => {
     assert.deepEqual((await agregar(TOKEN.adm, ID.g1, [ID.j3])).body.agregados, [ID.j3])
   })
 })
+
+describe('grupos y sus líderes', () => {
+  const crear = (quien, cuerpo) => api('POST', '/api/grupos', quien, cuerpo)
+  const grupo = async (nombre) => (await estado()).grupos.find((g) => g.nombre === nombre)
+
+  test('crear un grupo con líder con cuenta', async () => {
+    assert.equal((await crear(TOKEN.adm, { nombre: 'Alabanza', lider_id: ID.lid })).status, 200)
+    const g = await grupo('Alabanza')
+    assert.equal(g.lider_id, ID.lid)
+    assert.equal(g.created_by, ID.adm)
+  })
+  test('crear un grupo sin líder', async () => {
+    assert.equal((await crear(TOKEN.adm, { nombre: 'Danza' })).status, 200)
+    const g = await grupo('Danza')
+    assert.equal(g.lider_id ?? null, null)
+    assert.equal(g.lider_joven_id ?? null, null)
+  })
+  test('cualquier joven registrado puede ser líder, sin cuenta', async () => {
+    assert.equal((await crear(TOKEN.adm, { nombre: 'Teatro', lider_joven_id: ID.j1 })).status, 200)
+    assert.equal((await grupo('Teatro')).lider_joven_id, ID.j1)
+    const lista = await api('GET', '/api/grupos', TOKEN.adm)
+    const g = lista.body.data.find((x) => x.nombre === 'Teatro')
+    assert.equal(g.lider.nombre_completo, 'Sin Grupo')
+    assert.equal(g.lider.sin_acceso, true)
+    const detalle = await api('GET', `/api/grupos/${g.id}`, TOKEN.adm)
+    assert.equal(detalle.body.data.lider.nombre_completo, 'Sin Grupo')
+  })
+  test('rechaza líder doble, joven inexistente y nombre repetido', async () => {
+    assert.equal((await crear(TOKEN.adm, { nombre: 'Uno', lider_id: ID.lid, lider_joven_id: ID.j1 })).status, 400)
+    assert.equal((await crear(TOKEN.adm, { nombre: 'Dos', lider_joven_id: '20000000-0000-4000-8000-0000000000ff' })).status, 400)
+    const repetido = await crear(TOKEN.adm, { nombre: 'jovenes a' })
+    assert.equal(repetido.status, 400)
+    assert.equal(repetido.body.error, 'Ya existe un grupo con ese nombre')
+  })
+  test('cambiar de líder con cuenta a joven y a ninguno', async () => {
+    const put = (cuerpo) => api('PUT', `/api/grupos/${ID.g1}`, TOKEN.adm, cuerpo)
+    assert.equal((await put({ lider_joven_id: ID.j2 })).status, 200)
+    assert.deepEqual([(await fila('grupos', ID.g1)).lider_id, (await fila('grupos', ID.g1)).lider_joven_id], [null, ID.j2])
+    assert.equal((await put({ lider_id: null, lider_joven_id: null })).status, 200)
+    assert.equal((await fila('grupos', ID.g1)).lider_joven_id, null)
+  })
+  test('un líder de grupo no cambia quién lidera', async () => {
+    await api('PUT', `/api/grupos/${ID.g1}`, TOKEN.lid, { nombre: 'Otro nombre', lider_joven_id: ID.j2 })
+    assert.equal((await fila('grupos', ID.g1)).lider_id, ID.lid)
+  })
+  test('dar acceso a un joven líder le pasa sus grupos', async () => {
+    await crear(TOKEN.adm, { nombre: 'Teatro', lider_joven_id: ID.j1 })
+    const r = await api('POST', '/api/users', TOKEN.adm, { ...nueva, joven_id: ID.j1 })
+    assert.equal(r.status, 200)
+    const g = await grupo('Teatro')
+    assert.equal(g.lider_id, r.body.data.id)
+    assert.equal(g.lider_joven_id, null)
+    assert.equal((await fila('users', r.body.data.id)).joven_id, ID.j1)
+    const otra = await api('POST', '/api/users', TOKEN.adm, { ...nueva, email: 'otra@x.co', joven_id: ID.j1 })
+    assert.equal(otra.status, 400)
+    assert.equal(otra.body.error, 'Esa persona ya tiene una cuenta')
+  })
+  test('elegir como líder a un joven que ya tiene cuenta usa su cuenta', async () => {
+    const r = await api('POST', '/api/users', TOKEN.adm, { ...nueva, joven_id: ID.j1 })
+    await crear(TOKEN.adm, { nombre: 'Coro', lider_joven_id: ID.j1 })
+    assert.equal((await grupo('Coro')).lider_id, r.body.data.id)
+  })
+})
+
+describe('editar jóvenes', () => {
+  test('no se puede poner el nombre de otro joven', async () => {
+    const r = await api('PUT', `/api/jovenes/${ID.j2}`, TOKEN.adm, { nombre_completo: 'sin grupo' })
+    assert.equal(r.status, 400)
+  })
+})

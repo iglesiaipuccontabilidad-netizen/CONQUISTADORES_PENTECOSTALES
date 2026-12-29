@@ -5,7 +5,7 @@ import apiClient from '../utils/api-client'
 import { Grupo, ApiResponse } from '../types/index'
 import { useAuth } from './useAuth'
 
-export type DatosGrupo = Partial<Pick<Grupo, 'nombre' | 'descripcion' | 'lider_id' | 'estado'>>
+export type DatosGrupo = Partial<Pick<Grupo, 'nombre' | 'descripcion' | 'lider_id' | 'lider_joven_id' | 'estado'>>
 
 export const useGrupos = () => {
   const queryClient = useQueryClient()

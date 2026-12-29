@@ -3,7 +3,7 @@ import {
   errorInterno, esUuid, exigirUsuario, leerObjeto, responderError, type ClienteServidor, type Rol,
 } from '@/lib/api-servidor'
 import { calcularEdad } from '@/utils/fechas'
-import { validarJoven } from '@/utils/validar-joven'
+import { patronExacto, validarJoven } from '@/utils/validar-joven'
 
 type Contexto = { params: Promise<{ id: string }> }
 
@@ -74,6 +74,13 @@ export async function PUT(request: NextRequest, { params }: Contexto) {
         }
       }
       campos.grupo_id = grupoId
+    }
+
+    if (campos.nombre_completo && campos.nombre_completo !== joven.nombre_completo) {
+      const { data: mismos, error } = await supabase
+        .from('jovenes').select('id').ilike('nombre_completo', patronExacto(campos.nombre_completo as string)).eq('estado', 'activo').limit(2)
+      if (error) throw error
+      if (mismos.some((r) => r.id !== id)) return responderError('Ya existe otro joven con ese nombre', 400)
     }
 
     if (campos.celular && campos.celular !== joven.celular) {

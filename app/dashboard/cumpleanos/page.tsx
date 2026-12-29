@@ -7,7 +7,7 @@ import { useCumpleanos, type CumpleanosDetalle } from '@/hooks/useCumpleanos';
 import { ErrorCarga, Vacio } from '@/components/dashboard/estado-ui';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { MESES, partesFecha } from '@/utils/fechas';
+import { MESES, partesFecha, textoCumpleanos } from '@/utils/fechas';
 import { enlaceWhatsApp, formatearCelular, mensajeCumpleanos } from '@/utils/whatsapp';
 
 export default function CumpleanosPage() {
@@ -93,7 +93,7 @@ export default function CumpleanosPage() {
                   <Link href={`/dashboard/jovenes/${joven.id}`} className="flex-1 min-w-0 py-1 hover:text-blue-700">
                     <span className="block font-semibold leading-snug wrap-anywhere">{joven.nombre_completo}</span>
                     <span className="block text-sm text-slate-600">
-                      {yaPaso || joven.dias === 0 ? 'Cumplió' : 'Cumple'} {joven.cumple} años
+                      {vista === 'mes' ? textoCumpleanos(f.dia, new Date().getDate()) : 'Cumple'} {joven.cumple} años
                       <span className="hidden md:inline">, {formatearCelular(joven.celular)}</span>
                     </span>
                   </Link>
