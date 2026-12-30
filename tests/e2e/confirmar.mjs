@@ -85,6 +85,14 @@ try {
   assert.equal(corregido.nombre_completo, 'Sin Grupo')
   assert.equal(corregido.celular, '3116667777')
 
+  // La tarjeta también se crea desde Inicio
+  await adm.goto(`${APP}/dashboard`, { waitUntil: 'networkidle' })
+  await adm.getByRole('button', { name: 'Tarjeta de De Uno' }).click()
+  await adm.getByRole('img', { name: 'Tarjeta de cumpleaños de De Uno' }).waitFor()
+  await adm.keyboard.press('Escape')
+  await adm.getByRole('dialog').waitFor({ state: 'hidden' })
+  await captura(adm, 'inicio-cumple')
+
   // Tarjeta de cumpleaños
   await adm.goto(`${APP}/dashboard/cumpleanos`, { waitUntil: 'networkidle' })
   await adm.getByRole('button', { name: 'Tarjeta de De Uno' }).first().click()

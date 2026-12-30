@@ -1,11 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { Cake, ChevronRight, ClipboardCheck, MessageCircle, UserCheck, UserPlus } from 'lucide-react';
+import { Cake, ChevronRight, ClipboardCheck, ImageIcon, MessageCircle, UserCheck, UserPlus } from 'lucide-react';
 import { ErrorCarga } from '@/components/dashboard/estado-ui';
 import { ESTADOS } from '@/components/dashboard/estados';
 import Inicial from '@/components/dashboard/Inicial';
 import { InvitacionNotificaciones } from '@/components/dashboard/Notificaciones';
+import TarjetaCumpleanos from '@/components/dashboard/TarjetaCumpleanos';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCumpleanos } from '@/hooks/useCumpleanos';
@@ -25,6 +27,7 @@ export default function InicioPage() {
   const { cumpleanosHoy, proximos30 } = useCumpleanos();
   const { data: usuario } = useCurrentUser();
   const { solicitudes } = useSolicitudes();
+  const [tarjetaDe, setTarjetaDe] = useState<{ id: string; nombre_completo: string } | null>(null);
 
   if (error) return <ErrorCarga error={error} onRetry={() => refetch()} />;
   if (isLoading) {
@@ -76,13 +79,20 @@ export default function InicioPage() {
             {cumpleanosHoy.map((j) => {
               const whatsapp = enlaceWhatsApp(j.celular, mensajeCumpleanos(j.nombre_completo));
               return (
-                <li key={j.id} className="flex items-center gap-3 p-4 bg-amber-50 first:rounded-t-2xl last:rounded-b-2xl">
-                  <span className="h-11 w-11 shrink-0 rounded-xl bg-amber-200 text-amber-900 flex items-center justify-center"><Cake size={22} aria-hidden /></span>
-                  <Link href={`/dashboard/jovenes/${j.id}`} className="flex-1 min-w-0">
-                    <span className="block font-semibold leading-snug wrap-anywhere">{j.nombre_completo}</span>
-                    <span className="block text-sm text-slate-700">Hoy cumple {j.cumple} años</span>
-                  </Link>
-                  {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`Felicitar a ${j.nombre_completo} por WhatsApp`} className="h-11 px-4 shrink-0 inline-flex items-center rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Felicitar</a>}
+                <li key={j.id} className="p-4 bg-amber-50 first:rounded-t-2xl last:rounded-b-2xl">
+                  <div className="flex items-center gap-3">
+                    <span className="h-11 w-11 shrink-0 rounded-xl bg-amber-200 text-amber-900 flex items-center justify-center"><Cake size={22} aria-hidden /></span>
+                    <Link href={`/dashboard/jovenes/${j.id}`} className="flex-1 min-w-0">
+                      <span className="block font-semibold leading-snug wrap-anywhere">{j.nombre_completo}</span>
+                      <span className="block text-sm text-slate-700">Hoy cumple {j.cumple} años</span>
+                    </Link>
+                  </div>
+                  <div className="mt-3 flex gap-3">
+                    {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`Felicitar a ${j.nombre_completo} por WhatsApp`} className="h-11 flex-1 inline-flex items-center justify-center rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Felicitar</a>}
+                    <button type="button" onClick={() => setTarjetaDe(j)} aria-label={`Tarjeta de ${j.nombre_completo}`} className="h-11 flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white font-semibold text-blue-800">
+                      <ImageIcon size={18} aria-hidden /> Tarjeta
+                    </button>
+                  </div>
                 </li>
               );
             })}
@@ -145,6 +155,7 @@ export default function InicioPage() {
           ))}
         </dl>
       </section>
+      {tarjetaDe && <TarjetaCumpleanos joven={tarjetaDe} onClose={() => setTarjetaDe(null)} />}
     </div>
   );
 }
